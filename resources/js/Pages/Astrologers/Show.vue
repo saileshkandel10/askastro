@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue';
-import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { Head, router, usePage } from '@inertiajs/vue3';
 import { BadgeCheck, CalendarClock, Heart, Star } from 'lucide-vue-next';
 import { useI18n } from 'vue-i18n';
 import AppLayout from '@/Layouts/AppLayout.vue';
@@ -8,6 +8,7 @@ import AppBadge from '@/Components/ui/AppBadge.vue';
 import AppCard from '@/Components/ui/AppCard.vue';
 import EmptyState from '@/Components/ui/EmptyState.vue';
 import Pagination from '@/Components/ui/Pagination.vue';
+import BookingActions from '@/Components/Consultations/BookingActions.vue';
 
 const props = defineProps({
     astrologer: { type: Object, required: true },
@@ -15,6 +16,7 @@ const props = defineProps({
     viewer_timezone: { type: String, default: 'Asia/Kathmandu' },
     reviews: { type: Array, default: () => [] },
     reviews_pagination: { type: Object, required: true },
+    consultation_actions: { type: Object, default: null },
 });
 const { t } = useI18n();
 const page = usePage();
@@ -94,24 +96,24 @@ function toggleFavorite() {
                             </dd>
                         </div>
                     </dl>
-                    <p class="mt-4 rounded-control bg-ivory-100 p-3 text-sm text-navy-600">{{ t('app.astrologer.booking_note') }}</p>
+                    <div class="mt-5 border-t border-navy-100 pt-5">
+                        <BookingActions
+                            :astrologer="astrologer"
+                            :actions="consultation_actions"
+                            :user="user"
+                            :viewer-timezone="viewer_timezone"
+                        />
+                    </div>
                     <button
                         v-if="user"
                         type="button"
-                        class="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-control bg-gold-500 px-4 py-2.5 text-sm font-semibold text-navy-950 shadow-gold hover:bg-gold-400"
+                        class="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-control border border-navy-200 bg-white px-4 py-2.5 text-sm font-semibold text-navy-900 hover:border-gold-500"
                         :aria-pressed="astrologer.is_favorite"
                         @click="toggleFavorite"
                     >
                         <Heart :class="['h-4 w-4', astrologer.is_favorite ? 'fill-danger-600 text-danger-600' : '']" aria-hidden="true" />
                         {{ astrologer.is_favorite ? t('app.astrologer.unfavorite') : t('app.astrologer.favorite') }}
                     </button>
-                    <Link
-                        v-else
-                        href="/login"
-                        class="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-control bg-gold-500 px-4 py-2.5 text-sm font-semibold text-navy-950 shadow-gold hover:bg-gold-400"
-                    >
-                        {{ t('app.astrologer.login_to_favorite') }}
-                    </Link>
                 </AppCard>
 
                 <AppCard>

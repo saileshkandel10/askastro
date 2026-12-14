@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue';
-import { Heart, LayoutDashboard, MapPin, MonitorSmartphone, MoonStar, ShieldCheck, Sparkles, UserRound, Wallet } from 'lucide-vue-next';
+import { Heart, LayoutDashboard, MapPin, MessageCircle, MonitorSmartphone, MoonStar, ShieldCheck, Sparkles, UserRound, Wallet } from 'lucide-vue-next';
 import { useI18n } from 'vue-i18n';
 import DashboardShell from '@/Components/DashboardShell.vue';
 import { usePermissions } from '@/composables/permissions';
@@ -13,6 +13,7 @@ const navItems = computed(() => {
     const items = [
         { href: '/dashboard', label: t('app.nav.dashboard'), icon: LayoutDashboard, active: props.active === 'dashboard' },
         { href: '/astrologers', label: t('app.astrologer.browse_astrologers'), icon: Sparkles, active: props.active === 'astrologers' },
+        { href: '/consultations', label: t('app.consultation.title'), icon: MessageCircle, active: props.active === 'consultations' },
         { href: '/wallet', label: t('app.finance.wallet'), icon: Wallet, active: props.active === 'wallet' },
         { href: '/favorites', label: t('app.astrologer.favorites_title'), icon: Heart, active: props.active === 'favorites' },
         { href: '/astrologer/apply', label: t('app.astrologer.become'), icon: MoonStar, active: props.active === 'apply' },

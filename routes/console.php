@@ -18,3 +18,18 @@ Schedule::job(new ExpireStalePaymentsJob)->everyFiveMinutes();
 Schedule::job(new SettleEarningsJob)->hourly();
 Schedule::job(new ExpireWalletHoldsJob)->everyTenMinutes();
 Schedule::command('finance:reconcile')->dailyAt('02:30');
+
+use App\Modules\Consultations\Jobs\ConnectingTimeoutJob;
+use App\Modules\Consultations\Jobs\ConsultationBillingTickJob;
+use App\Modules\Consultations\Jobs\ExpireConsultationRequestsJob;
+use App\Modules\Consultations\Jobs\HeartbeatMonitorJob;
+use App\Modules\Consultations\Jobs\ScheduledConsultationReminderJob;
+
+// Phase 4 consultations: per-minute billing tick (also low-balance +
+// insufficient-balance/cap auto-end), request expiry, connecting timeout,
+// heartbeat monitor, scheduled reminders. All jobs are idempotent.
+Schedule::job(new ConsultationBillingTickJob)->everyMinute()->withoutOverlapping();
+Schedule::job(new ExpireConsultationRequestsJob)->everyMinute()->withoutOverlapping();
+Schedule::job(new ConnectingTimeoutJob)->everyMinute()->withoutOverlapping();
+Schedule::job(new HeartbeatMonitorJob)->everyMinute()->withoutOverlapping();
+Schedule::job(new ScheduledConsultationReminderJob)->everyMinute()->withoutOverlapping();

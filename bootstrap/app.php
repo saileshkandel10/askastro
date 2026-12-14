@@ -7,6 +7,9 @@ use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\MaintenanceMode;
 use App\Http\Middleware\SetLocale;
 use App\Http\Middleware\TouchDevice;
+use App\Modules\Consultations\Exceptions\AgoraNotConfiguredException;
+use App\Modules\Consultations\Exceptions\ConsultationStateException;
+use App\Modules\Finance\Exceptions\InsufficientFundsException;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
@@ -58,6 +61,10 @@ return Application::configure(basePath: dirname(__DIR__))
 
             [$status, $code, $message, $details] = match (true) {
                 $e instanceof ValidationException => [422, 'validation_failed', $e->getMessage(), $e->errors()],
+                // Phase 4 consultation domain errors.
+                $e instanceof ConsultationStateException => [422, 'consultation_state', $e->getMessage(), null],
+                $e instanceof InsufficientFundsException => [422, 'insufficient_funds', __('app.consultation.insufficient_balance'), null],
+                $e instanceof AgoraNotConfiguredException => [503, 'agora_not_configured', __('app.consultation.agora_not_configured'), null],
                 $e instanceof AuthenticationException => [401, 'unauthenticated', __('auth.unauthorized'), null],
                 $e instanceof AuthorizationException => [403, 'forbidden', $e->getMessage() ?: __('auth.unauthorized'), null],
                 $e instanceof NotFoundHttpException => [404, 'not_found', 'Resource not found.', null],

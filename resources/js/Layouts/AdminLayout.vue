@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import {
     Activity, BellRing, Coins, Flag, Globe, KeyRound, Languages, LayoutDashboard,
-    ScrollText, Settings, ShieldCheck, Sparkles, UserCog, Users, Wallet,
+    MessageCircle, Scale, ScrollText, Settings, ShieldCheck, Sparkles, UserCog, Users, Wallet,
 } from 'lucide-vue-next';
 import { useI18n } from 'vue-i18n';
 import DashboardShell from '@/Components/DashboardShell.vue';
@@ -29,6 +29,8 @@ const sections = [
     { key: 'specializations', href: '/admin/specializations', label: () => t('app.astrologer.admin_specializations'), icon: Sparkles, permission: 'specializations.manage' },
     { key: 'pricing-rules', href: '/admin/pricing-rules', label: () => t('app.astrologer.admin_pricing'), icon: Wallet, permission: 'pricing.manage' },
     { key: 'finance', href: '/admin/finance', label: () => t('app.finance.admin_finance'), icon: Wallet, permission: 'finance.view' },
+    { key: 'consultations', href: '/admin/consultations', label: () => t('app.consultation.admin_title'), icon: MessageCircle, anyPermission: ['consultations.view', 'consultations.manage'] },
+    { key: 'consultation-disputes', href: '/admin/consultations/disputes', label: () => t('app.consultation.disputes_title'), icon: Scale, anyPermission: ['consultations.view', 'consultations.manage'] },
     { key: 'settings', href: '/admin/settings', label: () => t('app.admin.configuration'), icon: Settings, permission: 'settings.view' },
     { key: 'feature-flags', href: '/admin/feature-flags', label: () => t('app.admin.feature_flags'), icon: Flag, permission: 'feature-flags.view' },
     { key: 'notification-templates', href: '/admin/notification-templates', label: () => t('app.admin.notification_templates'), icon: BellRing, permission: 'notification-templates.view' },
@@ -39,7 +41,7 @@ const sections = [
 
 const navItems = computed(() => [
     ...sections
-        .filter((section) => can(section.permission))
+        .filter((section) => (section.anyPermission ? section.anyPermission.some((perm) => can(perm)) : can(section.permission)))
         .map((section) => ({
             href: section.href,
             label: section.label(),

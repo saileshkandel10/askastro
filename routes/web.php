@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Web\Admin\AstrologerAdminController;
 use App\Http\Controllers\Web\Admin\AuditLogController;
+use App\Http\Controllers\Web\Admin\ConsultationController as AdminConsultationController;
 use App\Http\Controllers\Web\Admin\CountryController;
 use App\Http\Controllers\Web\Admin\CurrencyController;
 use App\Http\Controllers\Web\Admin\DashboardController as AdminDashboardController;
@@ -23,6 +24,8 @@ use App\Http\Controllers\Web\Auth\OtpController;
 use App\Http\Controllers\Web\Auth\PasswordResetController;
 use App\Http\Controllers\Web\Auth\RegisteredUserController;
 use App\Http\Controllers\Web\Auth\SocialLoginController;
+use App\Http\Controllers\Web\Consultations\ChatController as ConsultationChatController;
+use App\Http\Controllers\Web\Consultations\ConsultationController;
 use App\Http\Controllers\Web\DashboardController;
 use App\Http\Controllers\Web\Finance\EarningsController;
 use App\Http\Controllers\Web\Finance\WalletController;
@@ -124,6 +127,33 @@ Route::middleware('auth')->group(function () {
             ->name('astrologers.favorite');
         Route::get('/favorites', [MarketplaceController::class, 'favorites'])->name('favorites');
 
+        // Consultations (Phase 4): customer history/workspace + lifecycle,
+        // chat/call XHR endpoints. Astrologer incoming list lives under
+        // /astrologer/consultations; accept/reject share these routes.
+        Route::prefix('consultations')->name('consultations.')->group(function () {
+            Route::get('/', [ConsultationController::class, 'index'])->name('index');
+            Route::post('/', [ConsultationController::class, 'store'])->middleware('throttle:30,1')->name('store');
+            Route::get('/{uuid}', [ConsultationController::class, 'show'])->name('show');
+            Route::get('/{uuid}/state', [ConsultationController::class, 'state'])->name('state');
+            Route::post('/{uuid}/accept', [ConsultationController::class, 'accept'])->name('accept');
+            Route::post('/{uuid}/reject', [ConsultationController::class, 'reject'])->name('reject');
+            Route::post('/{uuid}/cancel', [ConsultationController::class, 'cancel'])->name('cancel');
+            Route::post('/{uuid}/connect', [ConsultationController::class, 'connect'])->name('connect');
+            Route::post('/{uuid}/activate', [ConsultationController::class, 'activate'])->name('activate');
+            Route::post('/{uuid}/end', [ConsultationController::class, 'end'])->name('end');
+            Route::post('/{uuid}/heartbeat', [ConsultationController::class, 'heartbeat'])->middleware('throttle:120,1')->name('heartbeat');
+            Route::post('/{uuid}/review', [ConsultationController::class, 'review'])->name('review');
+            Route::post('/{uuid}/dispute', [ConsultationController::class, 'dispute'])->name('dispute');
+            Route::get('/{uuid}/messages', [ConsultationChatController::class, 'messages'])->name('messages.index');
+            Route::post('/{uuid}/messages', [ConsultationChatController::class, 'storeMessage'])->middleware('throttle:120,1')->name('messages.store');
+            Route::post('/{uuid}/messages/read', [ConsultationChatController::class, 'markRead'])->name('messages.read');
+            Route::post('/{uuid}/messages/delivered', [ConsultationChatController::class, 'markDelivered'])->name('messages.delivered');
+            Route::post('/{uuid}/attachments', [ConsultationChatController::class, 'storeAttachment'])->middleware('throttle:60,1')->name('attachments.store');
+            Route::get('/{uuid}/attachments/{attachment}/download', [ConsultationChatController::class, 'downloadAttachment'])->name('attachments.download');
+            Route::post('/{uuid}/rtc-token', [ConsultationChatController::class, 'rtcToken'])->middleware('throttle:60,1')->name('rtc-token');
+            Route::post('/{uuid}/call-events', [ConsultationChatController::class, 'callEvent'])->middleware('throttle:120,1')->name('call-events.store');
+        });
+
         // Wallet / payments (Phase 3 financial engine)
         Route::get('/wallet', [WalletController::class, 'index'])->name('wallet.index');
         Route::post('/wallet/recharge', [WalletController::class, 'recharge'])->middleware('throttle:60,1')->name('wallet.recharge');
@@ -156,6 +186,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/earnings', [EarningsController::class, 'index'])->name('earnings');
             Route::post('/earnings/payout-methods', [EarningsController::class, 'storePayoutMethod'])->name('earnings.payout-methods.store');
             Route::post('/earnings/withdraw', [EarningsController::class, 'withdraw'])->name('earnings.withdraw');
+            Route::get('/consultations', [ConsultationController::class, 'astrologerIndex'])->name('consultations.index');
         });
 
         // Permission-based admin area: staff roles holding
@@ -332,6 +363,22 @@ Route::middleware('auth')->group(function () {
                     Route::post('/packages', [AdminFinanceController::class, 'storePackage'])->middleware('permission:finance.packages.manage')->name('packages.store');
                     Route::delete('/packages/{package}', [AdminFinanceController::class, 'destroyPackage'])->middleware('permission:finance.packages.manage')->name('packages.destroy');
                     Route::post('/rates', [AdminFinanceController::class, 'storeRate'])->middleware('permission:finance.rates.manage')->name('rates.store');
+                });
+
+                // Consultations admin (Phase 4)
+                Route::prefix('consultations')->name('consultations.')->group(function () {
+                    Route::get('/', [AdminConsultationController::class, 'index'])
+                        ->middleware('permission:consultations.view,consultations.manage')->name('index');
+                    Route::get('/disputes', [AdminConsultationController::class, 'disputes'])
+                        ->middleware('permission:consultations.view,consultations.manage')->name('disputes.index');
+                    Route::post('/disputes/{dispute}/resolve', [AdminConsultationController::class, 'resolveDispute'])
+                        ->middleware('permission:consultations.disputes.resolve,consultations.manage')->name('disputes.resolve');
+                    Route::get('/report', [AdminConsultationController::class, 'report'])
+                        ->middleware('permission:consultations.billing.view,consultations.manage')->name('report');
+                    Route::get('/{uuid}', [AdminConsultationController::class, 'show'])
+                        ->middleware('permission:consultations.view,consultations.manage')->name('show');
+                    Route::post('/{uuid}/adjust', [AdminConsultationController::class, 'adjust'])
+                        ->middleware('permission:consultations.adjust')->name('adjust');
                 });
 
                 // Admin's own profile (shared profile backend, admin chrome)

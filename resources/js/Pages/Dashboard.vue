@@ -1,13 +1,12 @@
 <script setup>
 import { computed } from 'vue';
 import { Head, usePage } from '@inertiajs/vue3';
-import { CalendarClock, Languages, Mail, ShieldCheck } from 'lucide-vue-next';
+import { CalendarClock, Languages, Mail, MessageCircle, ShieldCheck, Sparkles } from 'lucide-vue-next';
 import { useI18n } from 'vue-i18n';
 import CustomerLayout from '@/Layouts/CustomerLayout.vue';
 import AppBadge from '@/Components/ui/AppBadge.vue';
 import AppButton from '@/Components/ui/AppButton.vue';
 import AppCard from '@/Components/ui/AppCard.vue';
-import EmptyState from '@/Components/ui/EmptyState.vue';
 import PageHeader from '@/Components/ui/PageHeader.vue';
 
 const props = defineProps({
@@ -69,12 +68,21 @@ const localeName = computed(() => page.props.locales?.[props.profile.locale] || 
                 </dl>
             </AppCard>
 
-            <div class="lg:col-span-2">
-                <EmptyState
-                    :icon="CalendarClock"
-                    :title="t('app.dashboard.coming_title')"
-                    :body="t('app.dashboard.coming_body')"
-                />
+            <div class="space-y-5 lg:col-span-2">
+                <AppCard>
+                    <h2 class="flex items-center gap-2 font-display text-xl font-semibold text-navy-900">
+                        <MessageCircle class="h-5 w-5 text-gold-600" aria-hidden="true" />
+                        {{ t('app.consultation.title') }}
+                    </h2>
+                    <p class="mt-2 text-sm text-navy-600">{{ t('app.consultation.subtitle') }}</p>
+                    <div class="mt-4 flex flex-wrap gap-2">
+                        <AppButton href="/consultations">{{ t('app.consultation.title') }}</AppButton>
+                        <AppButton href="/astrologers" variant="outline">
+                            <Sparkles class="h-4 w-4" aria-hidden="true" />
+                            {{ t('app.astrologer.browse_astrologers') }}
+                        </AppButton>
+                    </div>
+                </AppCard>
             </div>
         </div>
     </CustomerLayout>

@@ -8,6 +8,9 @@ use App\Modules\Astrologers\Models\Specialization;
 use App\Modules\Astrologers\Services\AstrologerPresenter;
 use App\Modules\Astrologers\Services\AvailabilityEngine;
 use App\Modules\Astrologers\Services\MarketplaceService;
+use App\Modules\Consultations\Services\ConsultationPresenter;
+use App\Modules\Consultations\Support\ConsultationConfig;
+use App\Modules\Finance\Services\WalletService;
 use App\Modules\Platform\Models\Country;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,6 +23,9 @@ class MarketplaceController extends Controller
         private readonly MarketplaceService $marketplace,
         private readonly AstrologerPresenter $presenter,
         private readonly AvailabilityEngine $availability,
+        private readonly ConsultationConfig $consultationConfig,
+        private readonly ConsultationPresenter $consultationPresenter,
+        private readonly WalletService $wallets,
     ) {}
 
     public function index(Request $request): Response
@@ -80,7 +86,32 @@ class MarketplaceController extends Controller
                 'current_page' => $reviews->currentPage(), 'last_page' => $reviews->lastPage(),
                 'total' => $reviews->total(), 'links' => $reviews->linkCollection()->all(),
             ],
+            // Phase 4 consultation actions (rates are in astrologer.rates).
+            // wallet is null for guests; balances are server truth only.
+            'consultation_actions' => $this->consultationActions($request, $profile),
         ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function consultationActions(Request $request, $profile): array
+    {
+        $viewer = $request->user();
+        $wallet = $viewer ? $this->wallets->customerWallet($viewer) : null;
+
+        return [
+            'agora_configured' => $this->consultationConfig->agoraConfigured(),
+            'free_intro' => $this->consultationPresenter->freeIntro($viewer, $profile),
+            'is_own_profile' => $viewer !== null && $viewer->id === $profile->user_id,
+            'online_status' => $profile->online_status,
+            'wallet' => $wallet ? [
+                'available_paisa' => (int) $wallet->available_paisa,
+                'promo_paisa' => (int) $wallet->promo_paisa,
+                'reserved_paisa' => (int) $wallet->reserved_paisa,
+                'currency' => $wallet->currency,
+            ] : null,
+        ];
     }
 
     public function toggleFavorite(Request $request, string $slug): RedirectResponse

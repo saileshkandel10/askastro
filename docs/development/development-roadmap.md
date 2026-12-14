@@ -116,7 +116,7 @@ Migrations only — never manual production table changes, never delete/reset pr
 - **Risks:** Gateway downtime/settlement delays, webhook forgery (signature verification),
   double-credit, regulatory/tax requirements in Nepal — get professional advice before live money.
 
-## Phase 4 — Consultations: Chat, Voice, Video + Billing
+## Phase 4 — Consultations: Chat, Voice, Video + Billing ✅ (done 2026-12-14, see docs/PHASE_4.md; live Agora calls pending credentials)
 - **Goal:** The core paid product: per-minute consultations with fair, transparent billing.
 - **In scope:** Consultation lifecycle (request → accept → active → ended), chat (Reverb),
   audio/video (chosen provider, server-issued tokens), presence enforcement (online/busy),

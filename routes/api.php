@@ -15,6 +15,9 @@ use App\Http\Controllers\Api\V1\AdminUserController;
 use App\Http\Controllers\Api\V1\AdminUserRoleController;
 use App\Http\Controllers\Api\V1\AstrologerApiController;
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\Consultations\AdminConsultationApiController;
+use App\Http\Controllers\Api\V1\Consultations\AgoraWebhookController;
+use App\Http\Controllers\Api\V1\Consultations\ConsultationApiController;
 use App\Http\Controllers\Api\V1\EmailVerificationController;
 use App\Http\Controllers\Api\V1\Finance\AdminFinanceApiController;
 use App\Http\Controllers\Api\V1\Finance\FinanceApiController;
@@ -66,6 +69,9 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
 
     // Signed payment webhooks (signature verified in controller; duplicates no-op).
     Route::post('/payments/webhooks/{provider}', [FinanceApiController::class, 'webhook'])->name('payments.webhook');
+
+    // Agora notification webhook (HMAC verified; 503 until secret set).
+    Route::post('/webhooks/agora', AgoraWebhookController::class)->name('webhooks.agora');
 
     Route::middleware('auth:sanctum')->group(function () {
         Route::get('/auth/me', [AuthController::class, 'me'])->name('auth.me');
@@ -122,6 +128,33 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
             Route::get('/astrologer/earnings', [FinanceApiController::class, 'earnings'])->name('astrologer.earnings');
             Route::post('/astrologer/earnings/payout-methods', [FinanceApiController::class, 'storePayoutMethod'])->name('astrologer.payout-methods.store');
             Route::post('/astrologer/earnings/withdraw', [FinanceApiController::class, 'withdraw'])->name('astrologer.withdraw');
+
+            // Consultations (Phase 4): parity with the web workspace.
+            Route::prefix('consultations')->name('consultations.')->group(function () {
+                Route::get('/', [ConsultationApiController::class, 'index'])->name('index');
+                Route::post('/', [ConsultationApiController::class, 'store'])->middleware('throttle:30,1')->name('store');
+                Route::get('/{uuid}', [ConsultationApiController::class, 'show'])->name('show');
+                Route::get('/{uuid}/state', [ConsultationApiController::class, 'state'])->name('state');
+                Route::post('/{uuid}/accept', [ConsultationApiController::class, 'accept'])->name('accept');
+                Route::post('/{uuid}/reject', [ConsultationApiController::class, 'reject'])->name('reject');
+                Route::post('/{uuid}/cancel', [ConsultationApiController::class, 'cancel'])->name('cancel');
+                Route::post('/{uuid}/connect', [ConsultationApiController::class, 'connect'])->name('connect');
+                Route::post('/{uuid}/activate', [ConsultationApiController::class, 'activate'])->name('activate');
+                Route::post('/{uuid}/end', [ConsultationApiController::class, 'end'])->name('end');
+                Route::post('/{uuid}/heartbeat', [ConsultationApiController::class, 'heartbeat'])->middleware('throttle:120,1')->name('heartbeat');
+                Route::post('/{uuid}/review', [ConsultationApiController::class, 'review'])->name('review');
+                Route::post('/{uuid}/dispute', [ConsultationApiController::class, 'dispute'])->name('dispute');
+                Route::get('/{uuid}/messages', [ConsultationApiController::class, 'messages'])->name('messages.index');
+                Route::post('/{uuid}/messages', [ConsultationApiController::class, 'storeMessage'])->middleware('throttle:120,1')->name('messages.store');
+                Route::post('/{uuid}/messages/read', [ConsultationApiController::class, 'markRead'])->name('messages.read');
+                Route::post('/{uuid}/messages/delivered', [ConsultationApiController::class, 'markDelivered'])->name('messages.delivered');
+                Route::post('/{uuid}/attachments', [ConsultationApiController::class, 'storeAttachment'])->middleware('throttle:60,1')->name('attachments.store');
+                Route::get('/{uuid}/attachments/{attachment}/download', [ConsultationApiController::class, 'downloadAttachment'])->name('attachments.download');
+                Route::post('/{uuid}/rtc-token', [ConsultationApiController::class, 'rtcToken'])->middleware('throttle:60,1')->name('rtc-token');
+                Route::post('/{uuid}/call-events', [ConsultationApiController::class, 'callEvent'])->middleware('throttle:120,1')->name('call-events.store');
+            });
+            Route::get('/astrologer/consultations', [ConsultationApiController::class, 'astrologerIndex'])
+                ->name('astrologer.consultations.index');
 
             // Permission-based admin area (staff with dashboard.admin.view
             // may enter; each route keeps its granular permission).
@@ -272,6 +305,22 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
                         ->middleware('permission:translations.update')->name('translations.update');
                     Route::delete('/translations', [AdminTranslationController::class, 'destroy'])
                         ->middleware('permission:translations.update')->name('translations.destroy');
+
+                    // Consultations admin (Phase 4)
+                    Route::prefix('consultations')->name('consultations.')->group(function () {
+                        Route::get('/', [AdminConsultationApiController::class, 'index'])
+                            ->middleware('permission:consultations.view,consultations.manage')->name('index');
+                        Route::get('/disputes', [AdminConsultationApiController::class, 'disputes'])
+                            ->middleware('permission:consultations.view,consultations.manage')->name('disputes.index');
+                        Route::post('/disputes/{dispute}/resolve', [AdminConsultationApiController::class, 'resolveDispute'])
+                            ->middleware('permission:consultations.disputes.resolve,consultations.manage')->name('disputes.resolve');
+                        Route::get('/report', [AdminConsultationApiController::class, 'report'])
+                            ->middleware('permission:consultations.billing.view,consultations.manage')->name('report');
+                        Route::get('/{uuid}', [AdminConsultationApiController::class, 'show'])
+                            ->middleware('permission:consultations.view,consultations.manage')->name('show');
+                        Route::post('/{uuid}/adjust', [AdminConsultationApiController::class, 'adjust'])
+                            ->middleware('permission:consultations.adjust')->name('adjust');
+                    });
                 });
         });
     });

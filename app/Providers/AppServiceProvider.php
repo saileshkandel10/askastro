@@ -3,6 +3,8 @@
 namespace App\Providers;
 
 use App\Models\User;
+use App\Modules\Consultations\Rtc\AgoraProvider;
+use App\Modules\Consultations\Rtc\RtcProvider;
 use App\Modules\Identity\Models\Permission;
 use App\Modules\Identity\Models\Role;
 use App\Modules\Identity\Models\UserAddress;
@@ -25,7 +27,9 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        // RTC provider adapter point (Agora now; ZegoCloud documented in
+        // app/Modules/Consultations/Rtc/README.md — swap this binding).
+        $this->app->bind(RtcProvider::class, AgoraProvider::class);
     }
 
     public function boot(): void

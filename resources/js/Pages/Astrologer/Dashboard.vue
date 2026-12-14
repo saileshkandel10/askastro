@@ -1,6 +1,6 @@
 <script setup>
 import { Head, router } from '@inertiajs/vue3';
-import { CalendarClock, Hourglass, Star } from 'lucide-vue-next';
+import { CalendarClock, Hourglass, MessageCircle, Star } from 'lucide-vue-next';
 import { useI18n } from 'vue-i18n';
 import AstrologerLayout from '@/Layouts/AstrologerLayout.vue';
 import AppBadge from '@/Components/ui/AppBadge.vue';
@@ -53,10 +53,17 @@ function setStatus(status) {
                     </div>
                 </div>
             </AppCard>
-            <div class="mt-6 grid gap-5 sm:grid-cols-3">
+            <div class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
                 <StatCard :label="t('app.astrologer.consultation_history')" :value="stats.upcoming_reservations" :icon="CalendarClock" />
                 <StatCard :label="t('app.astrologer.reviews')" :value="stats.reviews" :icon="Star" />
                 <StatCard :label="t('app.astrologer.notifications')" :value="stats.unread_notifications" :icon="Hourglass" />
+                <AppCard>
+                    <p class="text-xs font-bold uppercase tracking-wider text-navy-500">{{ t('app.consultation.incoming_title') }}</p>
+                    <AppButton href="/astrologer/consultations" class="mt-3">
+                        <MessageCircle class="h-4 w-4" aria-hidden="true" />
+                        {{ t('app.consultation.title') }}
+                    </AppButton>
+                </AppCard>
             </div>
         </template>
         <EmptyState

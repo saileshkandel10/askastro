@@ -344,6 +344,213 @@ class WalletService
         });
     }
 
+    /**
+     * Capture part of a hold and KEEP the remainder held (Phase 4 periodic
+     * consultation billing). Unlike captureHold() the remainder is not
+     * released: the hold's remaining total/breakdown shrink by the captured
+     * amount (available part consumed first, then promo — mirroring the
+     * remainder-release order in captureHold) and the hold stays 'held'
+     * until its remainder reaches zero ('captured') or releaseHold() frees
+     * what is left. Each capture creates its own earning + commission
+     * record. Idempotent per $idempotencyKey: a repeat call returns the
+     * original earning/journal without moving money again.
+     *
+     * @return array{earning:AstrologerEarning, journal:JournalEntry, commission:array}
+     */
+    public function capturePartialHold(WalletHold $hold, User $astrologerUser, ?AstrologerProfile $profile, int $amountPaisa, ?string $service, string $idempotencyKey): array
+    {
+        $this->assertPositive($amountPaisa);
+
+        return DB::transaction(function () use ($hold, $astrologerUser, $profile, $amountPaisa, $service, $idempotencyKey) {
+            if ($earning = AstrologerEarning::query()->where('idempotency_key', $idempotencyKey)->first()) {
+                return ['earning' => $earning, 'journal' => JournalEntry::findOrFail($earning->journal_entry_id), 'commission' => ['commission_paisa' => $earning->commission_paisa, 'net_paisa' => $earning->net_paisa]];
+            }
+
+            $locked = WalletHold::query()->whereKey($hold->id)->lockForUpdate()->firstOrFail();
+            if ($locked->status !== 'held') {
+                throw new InvalidArgumentException('Hold is not capturable.');
+            }
+            if ($amountPaisa > $locked->total_paisa) {
+                throw new InvalidArgumentException('Capture amount exceeds held remainder.');
+            }
+            $service ??= $locked->service;
+            $customerWallet = Wallet::query()->whereKey($locked->wallet_id)->lockForUpdate()->firstOrFail();
+            $earningsWallet = $this->earningsWallet($astrologerUser, $customerWallet->currency);
+
+            $resolved = $this->commission->resolve($amountPaisa, $profile, $service);
+
+            $lines = [
+                ['account' => $this->liabilityAccount($customerWallet), 'wallet' => $customerWallet, 'bucket' => 'reserved', 'debit' => $amountPaisa, 'memo' => 'Consultation period capture'],
+            ];
+            if ($resolved['net_paisa'] > 0) {
+                $lines[] = ['account' => '2010', 'wallet' => $earningsWallet, 'bucket' => 'pending', 'credit' => $resolved['net_paisa'], 'memo' => 'Astrologer earnings (pending settlement)'];
+            }
+            if ($resolved['commission_paisa'] > 0) {
+                $lines[] = ['account' => '4000', 'credit' => $resolved['commission_paisa'], 'memo' => 'Platform commission'];
+            }
+
+            $entry = $this->ledger->post($lines, $idempotencyKey, $customerWallet->currency, [
+                'type' => 'capture', 'description' => 'Consultation period capture',
+                'reference_type' => $locked->reference_type, 'reference_id' => $locked->reference_id,
+                'metadata' => ['commission' => $resolved['snapshot'], 'partial_capture' => true, 'wallet_hold_id' => $locked->id],
+            ]);
+
+            $settlementDays = (int) $this->settings->get('finance.settlement_days', 3);
+            $earning = AstrologerEarning::create([
+                'uuid' => (string) Str::uuid(),
+                'astrologer_profile_id' => $profile?->id,
+                'wallet_id' => $earningsWallet->id,
+                'reference_type' => $locked->reference_type,
+                'reference_id' => $locked->reference_id,
+                'service' => $service,
+                'gross_paisa' => $amountPaisa,
+                'commission_paisa' => $resolved['commission_paisa'],
+                'net_paisa' => $resolved['net_paisa'],
+                'currency' => $customerWallet->currency,
+                'status' => 'pending',
+                'available_at' => now()->addDays($settlementDays),
+                'journal_entry_id' => $entry->id,
+                'idempotency_key' => $idempotencyKey,
+            ]);
+            $this->commission->record($resolved, $earning->id, $profile?->id, $service, $customerWallet->currency, $entry->id);
+
+            // Shrink the held remainder; available part is consumed first.
+            $fromAvailable = min($locked->available_paisa, $amountPaisa);
+            $locked->available_paisa -= $fromAvailable;
+            $locked->promo_paisa -= ($amountPaisa - $fromAvailable);
+            $locked->total_paisa -= $amountPaisa;
+            if ($locked->total_paisa === 0) {
+                $locked->status = 'captured';
+                $locked->captured_at = now();
+            }
+            $locked->save();
+
+            return ['earning' => $earning, 'journal' => $entry, 'commission' => $resolved];
+        });
+    }
+
+    /**
+     * Consultation dispute refund (Phase 4): credit the customer back,
+     * funded by debiting the astrologer's earnings (pending bucket first,
+     * then available) for the net portion and reversing platform
+     * commission revenue for the commission portion. Buckets never go
+     * negative: any net portion the astrologer no longer holds (already
+     * withdrawn) is booked as a receivable on account 1300
+     * (astrologer_receivable, seeded by ConsultationSeeder) to be
+     * recovered from future earnings / manually — it is returned as
+     * 'receivable_paisa' so the caller can record it.
+     *
+     * Pending earnings for the reference are reduced (latest first) so
+     * settlement cannot later move refunded money; an earning reduced to
+     * zero becomes status 'refunded'. Idempotent per $idempotencyKey.
+     *
+     * @return array{journal:JournalEntry, astrologer_debited_paisa:int, commission_reversed_paisa:int, receivable_paisa:int}
+     */
+    public function refundConsultation(
+        User $customer,
+        User $astrologerUser,
+        int $refundPaisa,
+        int $commissionReversalPaisa,
+        string $idempotencyKey,
+        ?string $referenceType = null,
+        ?int $referenceId = null,
+        ?User $actor = null,
+        string $currency = 'NPR',
+    ): array {
+        $this->assertPositive($refundPaisa);
+        $commissionReversalPaisa = max(0, min($commissionReversalPaisa, $refundPaisa));
+        $netPortion = $refundPaisa - $commissionReversalPaisa;
+
+        return DB::transaction(function () use ($customer, $astrologerUser, $refundPaisa, $commissionReversalPaisa, $netPortion, $idempotencyKey, $referenceType, $referenceId, $actor, $currency) {
+            if ($existing = JournalEntry::query()->where('idempotency_key', $idempotencyKey)->first()) {
+                $meta = $existing->metadata ?? [];
+
+                return [
+                    'journal' => $existing,
+                    'astrologer_debited_paisa' => (int) ($meta['astrologer_debited_paisa'] ?? 0),
+                    'commission_reversed_paisa' => (int) ($meta['commission_reversed_paisa'] ?? 0),
+                    'receivable_paisa' => (int) ($meta['receivable_paisa'] ?? 0),
+                ];
+            }
+
+            $customerWallet = $this->customerWallet($customer, $currency);
+            $earningsWallet = $this->earningsWallet($astrologerUser, $currency);
+            // Lock both wallets in id order (ledger re-locks in same order).
+            $locked = Wallet::query()->whereIn('id', [$customerWallet->id, $earningsWallet->id])
+                ->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            $customerWallet = $locked[$customerWallet->id];
+            $earningsWallet = $locked[$earningsWallet->id];
+
+            $fromPending = min($earningsWallet->pending_paisa, $netPortion);
+            $fromAvailable = min($earningsWallet->available_paisa, $netPortion - $fromPending);
+            $receivable = $netPortion - $fromPending - $fromAvailable;
+
+            $lines = [];
+            if ($fromPending > 0) {
+                $lines[] = ['account' => '2010', 'wallet' => $earningsWallet, 'bucket' => 'pending', 'debit' => $fromPending, 'memo' => 'Dispute refund: pending earnings clawback'];
+            }
+            if ($fromAvailable > 0) {
+                $lines[] = ['account' => '2010', 'wallet' => $earningsWallet, 'bucket' => 'available', 'debit' => $fromAvailable, 'memo' => 'Dispute refund: available earnings clawback'];
+            }
+            if ($commissionReversalPaisa > 0) {
+                $lines[] = ['account' => '4000', 'debit' => $commissionReversalPaisa, 'memo' => 'Dispute refund: commission reversal'];
+            }
+            if ($receivable > 0) {
+                $lines[] = ['account' => '1300', 'debit' => $receivable, 'memo' => 'Dispute refund: astrologer receivable (funds already withdrawn)'];
+            }
+            $lines[] = ['account' => $this->liabilityAccount($customerWallet), 'wallet' => $customerWallet, 'bucket' => 'available', 'credit' => $refundPaisa, 'memo' => 'Consultation dispute refund'];
+
+            $entry = $this->ledger->post($lines, $idempotencyKey, $currency, [
+                'type' => 'consultation_refund', 'description' => 'Consultation dispute refund',
+                'reference_type' => $referenceType, 'reference_id' => $referenceId,
+                'actor' => $actor,
+                'metadata' => [
+                    'refund_paisa' => $refundPaisa,
+                    'astrologer_debited_paisa' => $fromPending + $fromAvailable,
+                    'commission_reversed_paisa' => $commissionReversalPaisa,
+                    'receivable_paisa' => $receivable,
+                ],
+            ]);
+
+            // Reduce still-pending earnings for this reference (latest
+            // first) by the pending clawback so settlement moves only the
+            // un-refunded remainder.
+            if ($fromPending > 0 && $referenceType !== null && $referenceId !== null) {
+                $remaining = $fromPending;
+                $earnings = AstrologerEarning::query()
+                    ->where('reference_type', $referenceType)
+                    ->where('reference_id', $referenceId)
+                    ->where('status', 'pending')
+                    ->orderByDesc('id')->lockForUpdate()->get();
+                foreach ($earnings as $earning) {
+                    if ($remaining <= 0) {
+                        break;
+                    }
+                    $take = min($earning->net_paisa, $remaining);
+                    if ($take <= 0) {
+                        continue;
+                    }
+                    $meta = $earning->metadata ?? [];
+                    $meta['refunded_net_paisa'] = (int) ($meta['refunded_net_paisa'] ?? 0) + $take;
+                    $earning->net_paisa -= $take;
+                    $earning->metadata = $meta;
+                    if ($earning->net_paisa === 0) {
+                        $earning->status = 'refunded';
+                    }
+                    $earning->save();
+                    $remaining -= $take;
+                }
+            }
+
+            return [
+                'journal' => $entry,
+                'astrologer_debited_paisa' => $fromPending + $fromAvailable,
+                'commission_reversed_paisa' => $commissionReversalPaisa,
+                'receivable_paisa' => $receivable,
+            ];
+        });
+    }
+
     /** Move due pending earnings to available. Returns count settled. */
     public function settleDueEarnings(): int
     {

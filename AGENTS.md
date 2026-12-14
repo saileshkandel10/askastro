@@ -1,7 +1,7 @@
 # ASK ASTRO — Agent Notes
 
 Read `docs/MASTER_INSTRUCTIONS.md` and `docs/IMPLEMENTATION_PLAN.md` before any phase work.
-Phase 3 status/provider matrix/pending/run commands: `docs/PHASE_3.md` (Phase 2: `docs/PHASE_2.md`, Phase 1 Core: `docs/PHASE_1_CORE.md`)
+Phase 4 status/billing rules/Agora setup/run commands: `docs/PHASE_4.md` (Phase 3: `docs/PHASE_3.md`, Phase 2: `docs/PHASE_2.md`, Phase 1 Core: `docs/PHASE_1_CORE.md`)
 (original foundation + machine setup: `docs/PHASE_1.md`; stage notes:
 `docs/development/stage-2-auth-config-i18n.md`, `stage-3-admin-profile-ui.md`).
 Architecture: `docs/architecture/` (system, database, API, modules). Design system + page
@@ -18,7 +18,9 @@ panel — keep it that way for new modules (shared services/requests, envelope, 
 - Fixed stack: Laravel 13, PHP 8.3+, Vue 3 + Inertia, Tailwind, MySQL 8, Redis, Sanctum,
   Reverb, Horizon, PWA, Pest, versioned REST API (`/api/v1`), Lucide icons. No Filament.
 - Modular monolith: domain code in `app/Modules/{Identity,Settings,Audit,Admin,Platform,
-  Notifications,Localization,Astrologers,Finance}` with services; controllers stay thin. Reference-data
+  Notifications,Localization,Astrologers,Finance,Consultations}` with services; controllers stay thin.
+  Consultation lifecycle/billing are server-controlled (`ConsultationService`/
+  `ConsultationBillingService`); Agora certificate server-side only, short-lived tokens. Reference-data
   definitions shared web+API: `app/Modules/Admin/ReferenceDataDefinitions.php`;
   admin mutations go through `AdminManagementService` (audited).
 - No fake integrations or non-functional buttons. No hardcoded translatable text —

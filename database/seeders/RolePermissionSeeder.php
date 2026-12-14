@@ -72,10 +72,12 @@ class RolePermissionSeeder extends Seeder
             'finance.reports.export', 'finance.commission.manage',
             'finance.packages.manage', 'finance.rates.manage',
             'finance.payments.verify',
+            'consultations.billing.view', 'consultations.adjust',
         ],
         'support_agent' => [
             'dashboard.admin.view', 'users.view', 'audit-logs.view', 'astrologers.view',
             'profile.view', 'profile.update',
+            'consultations.view', 'consultations.disputes.resolve',
         ],
         'content_manager' => [
             'dashboard.admin.view',

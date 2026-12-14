@@ -15,7 +15,7 @@ import { syncLocale } from '@/i18n';
  */
 const props = defineProps({
     title: { type: String, required: true },
-    navItems: { type: Array, required: true }, // [{ href, label, icon, active }]
+    navItems: { type: Array, required: true }, // [{ href, label, icon, active, badge? }]
 });
 
 const page = usePage();
@@ -58,6 +58,10 @@ function logout() {
                 >
                     <component :is="item.icon" class="h-5 w-5 shrink-0" aria-hidden="true" />
                     {{ item.label }}
+                    <span
+                        v-if="item.badge"
+                        class="ml-auto inline-flex min-h-6 min-w-6 items-center justify-center rounded-full bg-danger-600 px-1.5 text-xs font-bold text-white"
+                    >{{ item.badge }}</span>
                 </Link>
             </nav>
             <div class="space-y-1 border-t border-white/10 px-3 py-4">
@@ -110,6 +114,10 @@ function logout() {
                         ]"
                     >
                         <component :is="item.icon" class="h-5 w-5" aria-hidden="true" />{{ item.label }}
+                        <span
+                        v-if="item.badge"
+                            class="ml-auto inline-flex min-h-6 min-w-6 items-center justify-center rounded-full bg-danger-600 px-1.5 text-xs font-bold text-white"
+                    >{{ item.badge }}</span>
                     </Link>
                     <Link href="/" class="flex min-h-11 items-center gap-3 rounded-control px-3 py-2.5 text-sm text-navy-100 hover:bg-white/10">
                         <Home class="h-5 w-5" aria-hidden="true" />{{ t('app.nav.home') }}
