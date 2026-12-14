@@ -19,7 +19,9 @@ FROM composer:2 AS vendor
 WORKDIR /app
 COPY composer.json composer.lock ./
 RUN composer install --no-dev --no-interaction --prefer-dist \
-    --optimize-autoloader --no-scripts --ignore-platform-req=ext-redis
+    --optimize-autoloader --no-scripts \
+    --ignore-platform-req=ext-redis --ignore-platform-req=ext-pcntl \
+    --ignore-platform-req=ext-posix
 
 # ---- Runtime ----
 FROM dunglas/frankenphp:1-php8.3
