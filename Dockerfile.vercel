@@ -1,0 +1,44 @@
+# ASK ASTRO on Vercel (Container Runtime / Fluid compute)
+# Vercel builds this image and routes HTTP traffic to $PORT.
+# This runs the WEB process only. Horizon queues, the scheduler
+# (billing ticks, expiry, settlement) and Reverb websockets need a
+# long-running worker host — see docs/DEPLOY_VERCEL.md.
+
+# ---- Frontend assets ----
+FROM node:24-alpine AS assets
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY vite.config.js ./
+COPY resources ./resources
+COPY public ./public
+RUN npm run build
+
+# ---- PHP dependencies ----
+FROM composer:2 AS vendor
+WORKDIR /app
+COPY composer.json composer.lock ./
+RUN composer install --no-dev --no-interaction --prefer-dist \
+    --optimize-autoloader --no-scripts --ignore-platform-req=ext-redis
+
+# ---- Runtime ----
+FROM dunglas/frankenphp:1-php8.3
+RUN install-php-extensions pdo_mysql redis bcmath intl gd zip pcntl sockets
+
+WORKDIR /app
+COPY . .
+COPY --from=vendor /app/vendor ./vendor
+COPY --from=assets /app/public/build ./public/build
+
+RUN mkdir -p storage/framework/cache storage/framework/sessions \
+        storage/framework/views storage/logs storage/app/private \
+        storage/app/public bootstrap/cache \
+    && chown -R www-data:www-data storage bootstrap/cache \
+    && chmod +x docker/vercel-entrypoint.sh
+
+ENV APP_ENV=production \
+    APP_DEBUG=false \
+    LOG_CHANNEL=stderr
+
+EXPOSE 80
+CMD ["docker/vercel-entrypoint.sh"]
