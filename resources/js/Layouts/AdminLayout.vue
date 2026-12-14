@@ -1,8 +1,8 @@
 <script setup>
 import { computed } from 'vue';
 import {
-    Activity, BellRing, Coins, Flag, Globe, KeyRound, Languages, LayoutDashboard,
-    MessageCircle, Scale, ScrollText, Settings, ShieldCheck, Sparkles, SunMoon, UserCog, Users, Wallet,
+    Activity, BarChart3, BellRing, Bot, Coins, Flag, Gift, Globe, KeyRound, Languages, LayoutDashboard,
+    MessageCircle, MoonStar, Radio, Scale, ScrollText, Settings, ShieldCheck, Sparkles, SunMoon, UserCog, Users, Wallet,
 } from 'lucide-vue-next';
 import { useI18n } from 'vue-i18n';
 import DashboardShell from '@/Components/DashboardShell.vue';
@@ -33,6 +33,11 @@ const sections = [
     { key: 'consultation-disputes', href: '/admin/consultations/disputes', label: () => t('app.consultation.disputes_title'), icon: Scale, anyPermission: ['consultations.view', 'consultations.manage'] },
     { key: 'astrology', href: '/admin/astrology', label: () => t('app.astrology.title'), icon: SunMoon, permission: 'astrology.admin.view' },
     { key: 'horoscope', href: '/admin/horoscope', label: () => t('app.astrology.horoscope_title'), icon: Sparkles, permission: 'horoscope.view' },
+    { key: 'ai', href: '/admin/ai', label: () => t('app.ai.admin.title'), icon: Bot, permission: 'ai.admin.view' },
+    { key: 'live', href: '/admin/live', label: () => t('app.live.admin_title'), icon: Radio, anyPermission: ['live.admin.view', 'live.moderate'] },
+    { key: 'gifts', href: '/admin/gifts', label: () => t('app.gifts.admin_title'), icon: Gift, permission: 'gifts.admin.view' },
+    { key: 'stories', href: '/admin/stories', label: () => t('app.stories.admin.title'), icon: MoonStar, permission: 'stories.admin.view' },
+    { key: 'reports-phase6', href: '/admin/reports/phase6', label: () => t('app.reports6.title'), icon: BarChart3, anyPermission: ['ai.admin.view', 'live.admin.view', 'stories.admin.view'] },
     { key: 'settings', href: '/admin/settings', label: () => t('app.admin.configuration'), icon: Settings, permission: 'settings.view' },
     { key: 'feature-flags', href: '/admin/feature-flags', label: () => t('app.admin.feature_flags'), icon: Flag, permission: 'feature-flags.view' },
     { key: 'notification-templates', href: '/admin/notification-templates', label: () => t('app.admin.notification_templates'), icon: BellRing, permission: 'notification-templates.view' },

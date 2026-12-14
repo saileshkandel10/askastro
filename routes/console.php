@@ -33,3 +33,9 @@ Schedule::job(new ExpireConsultationRequestsJob)->everyMinute()->withoutOverlapp
 Schedule::job(new ConnectingTimeoutJob)->everyMinute()->withoutOverlapping();
 Schedule::job(new HeartbeatMonitorJob)->everyMinute()->withoutOverlapping();
 Schedule::job(new ScheduledConsultationReminderJob)->everyMinute()->withoutOverlapping();
+
+use App\Modules\Stories\Services\StoryService;
+
+// Phase 6 stories: prune expired story media (public scope already hides them).
+Schedule::call(fn () => app(StoryService::class)->pruneExpired())
+    ->name('stories-prune-expired')->hourly()->withoutOverlapping();

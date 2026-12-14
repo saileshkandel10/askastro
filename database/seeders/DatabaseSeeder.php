@@ -25,6 +25,9 @@ class DatabaseSeeder extends Seeder
             FinanceSeeder::class,
             ConsultationSeeder::class,
             AstrologySeeder::class,
+            AiSeeder::class,
+            LiveSeeder::class,
+            StoriesSeeder::class,
         ]);
     }
 }

@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { usePage } from '@inertiajs/vue3';
-import { Bell, CalendarClock, Coins, History, LayoutDashboard, MapPin, MessageCircle, MonitorSmartphone, MoonStar, ShieldCheck, Star, UserRound, Wallet } from 'lucide-vue-next';
+import { Bell, CalendarClock, Coins, History, LayoutDashboard, MapPin, MessageCircle, MonitorSmartphone, MoonStar, Radio, ShieldCheck, Star, UserRound, Wallet } from 'lucide-vue-next';
 import { useI18n } from 'vue-i18n';
 import DashboardShell from '@/Components/DashboardShell.vue';
 import { usePermissions } from '@/composables/permissions';
@@ -50,6 +50,8 @@ const navItems = computed(() => {
         { href: '/astrologer/earnings', label: t('app.finance.earnings'), icon: Wallet, active: props.active === 'earnings' },
         { href: '/astrologer/history', label: t('app.astrologer.consultation_history'), icon: History, active: props.active === 'history' },
         { href: '/astrologer/reviews', label: t('app.astrologer.reviews'), icon: Star, active: props.active === 'reviews' },
+        { href: '/live/manage', label: t('app.live.my_sessions'), icon: Radio, active: props.active === 'live' },
+        { href: '/astrologer/stories', label: t('app.stories.my_title'), icon: MoonStar, active: props.active === 'stories' },
         { href: '/astrologer/notifications', label: t('app.astrologer.notifications'), icon: Bell, active: props.active === 'notifications' },
         { href: '/profile', label: t('app.nav.profile'), icon: UserRound, active: props.active === 'profile' },
         { href: '/profile/addresses', label: t('app.nav.addresses'), icon: MapPin, active: props.active === 'addresses' },

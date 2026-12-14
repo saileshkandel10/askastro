@@ -35,3 +35,24 @@ Broadcast::channel('consultation.{uuid}', function ($user, string $uuid) {
         || $session->participants()->where('user_id', $user->id)->exists()
         || $user->hasPermission('consultations.messages.view');
 });
+
+use App\Modules\Live\Models\LiveSession;
+
+/*
+ * Live room channel: private-live.{id}. Any authenticated user may
+ * subscribe unless banned from that room; guests use HTTP polling
+ * (state endpoint). Events: live.message-sent, live.gift-sent,
+ * live.state-changed. Broadcast is best-effort — polling is truth.
+ */
+Broadcast::channel('live.{id}', function ($user, string $id) {
+    $session = LiveSession::query()->find($id);
+    if ($session === null) {
+        return false;
+    }
+
+    return ! $session->bans()
+        ->where('user_id', $user->id)
+        ->where('type', 'ban')
+        ->active()
+        ->exists();
+});

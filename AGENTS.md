@@ -1,6 +1,7 @@
 # ASK ASTRO — Agent Notes
 
 Read `docs/MASTER_INSTRUCTIONS.md` and `docs/IMPLEMENTATION_PLAN.md` before any phase work.
+Phase 6 status/AI+live credentials/run commands: `docs/PHASE_6.md`.
 Phase 5 status/provider decision/accuracy/run commands: `docs/PHASE_5.md`
 (provider evaluation: `docs/astrology/provider-evaluation.md`). Phase 4
 status/billing rules/Agora setup/run commands: `docs/PHASE_4.md` (Phase 3:
@@ -21,14 +22,22 @@ panel — keep it that way for new modules (shared services/requests, envelope, 
 - Fixed stack: Laravel 13, PHP 8.3+, Vue 3 + Inertia, Tailwind, MySQL 8, Redis, Sanctum,
   Reverb, Horizon, PWA, Pest, versioned REST API (`/api/v1`), Lucide icons. No Filament.
 - Modular monolith: domain code in `app/Modules/{Identity,Settings,Audit,Admin,Platform,
-  Notifications,Localization,Astrologers,Finance,Consultations,Astrology}` with services; controllers stay thin.
+  Notifications,Localization,Astrologers,Finance,Consultations,Astrology,Ai,Live,Stories}` with services; controllers stay thin.
   Consultation lifecycle/billing are server-controlled (`ConsultationService`/
   `ConsultationBillingService`); Agora certificate server-side only, short-lived tokens.
   Astrology calculations stay server-side behind `AstrologyProviderInterface`; the
   built-in PHP engine is the default provider, external credentials stay encrypted in
   Settings, provider failures must never return fabricated results, fallback to the
   built-in engine requires the explicit admin setting, and horoscope content is
-  editorial (never presented as calculated). Reference-data
+  editorial (never presented as calculated). AI Astro (`app/Modules/Ai`) must
+  never fabricate answers: unconfigured/disabled provider = honest 503, chart
+  context is PII-stripped (no name/DOB/place to provider), monetization is
+  backend-only via the Finance ledger with reversal on provider failure. Live
+  streaming (`app/Modules/Live`) reuses Phase 4 Agora settings; host/audience
+  tokens server-issued, video honestly unavailable without credentials while
+  chat/gifts/viewer-count work; gift prices/commission are DB/settings-only and
+  settle through the ledger. Stories are moderation-gated, expiry from approval.
+  Reference-data
   definitions shared web+API: `app/Modules/Admin/ReferenceDataDefinitions.php`;
   admin mutations go through `AdminManagementService` (audited).
 - No fake integrations or non-functional buttons. No hardcoded translatable text —

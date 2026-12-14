@@ -40,6 +40,15 @@ use App\Http\Controllers\Web\HomeController;
 use App\Http\Controllers\Web\LocaleController;
 use App\Http\Controllers\Web\ManifestController;
 use App\Http\Controllers\Web\MarketplaceController;
+use App\Http\Controllers\Web\Admin\AiAdminController;
+use App\Http\Controllers\Web\Ai\AiAstroController;
+use App\Http\Controllers\Admin\GiftAdminController;
+use App\Http\Controllers\Admin\LiveAdminController;
+use App\Http\Controllers\Live\GiftController;
+use App\Http\Controllers\Live\LiveController;
+use App\Http\Controllers\Admin\Phase6ReportsController;
+use App\Http\Controllers\Admin\StoryAdminController;
+use App\Http\Controllers\Stories\StoryController;
 use App\Http\Controllers\Web\Profile\DeviceController;
 use App\Http\Controllers\Web\Profile\ProfileController;
 use Illuminate\Support\Facades\Route;
@@ -56,6 +65,28 @@ Route::get('/panchang', [PanchangController::class, 'index'])->name('panchang.in
 Route::get('/muhurat', [PanchangController::class, 'index'])->name('muhurat.index');
 Route::get('/horoscope', [HoroscopeController::class, 'index'])->name('horoscope.index');
 Route::get('/horoscope/{period}/{sign}', [HoroscopeController::class, 'show'])->name('horoscope.show');
+
+// AI Astro (Phase 6): public landing; chat needs auth + ai.use.
+Route::get('/ai-astro', [AiAstroController::class, 'index'])->name('ai.index');
+
+// Phase 6 live streaming: public listing/room (guest-viewable).
+Route::get('/live', [LiveController::class, 'index'])->name('live.index');
+Route::get('/gifts', [GiftController::class, 'catalog'])->name('gifts.catalog');
+Route::post('/live/{live}/join', [LiveController::class, 'join'])->whereNumber('live')->middleware('throttle:120,1')->name('live.join');
+Route::post('/live/{live}/heartbeat', [LiveController::class, 'heartbeat'])->whereNumber('live')->middleware('throttle:120,1')->name('live.heartbeat');
+Route::post('/live/{live}/leave', [LiveController::class, 'leave'])->whereNumber('live')->name('live.leave');
+Route::post('/live/{live}/token', [LiveController::class, 'token'])->whereNumber('live')->middleware('throttle:60,1')->name('live.token');
+Route::get('/live/{live}/state', [LiveController::class, 'state'])->whereNumber('live')->name('live.state');
+Route::get('/live/{live}/messages', [LiveController::class, 'messages'])->whereNumber('live')->name('live.messages.index');
+Route::get('/live/{live}/replay', [LiveController::class, 'replay'])->whereNumber('live')->name('live.replay');
+Route::get('/live/{live}', [LiveController::class, 'show'])->whereNumber('live')->name('live.show');
+
+// Phase 6 astrologer stories (approved + unexpired only).
+Route::get('/stories', [StoryController::class, 'index'])->name('stories.index');
+Route::get('/stories/rail', [StoryController::class, 'rail'])->name('stories.rail');
+Route::get('/stories/{story}', [StoryController::class, 'show'])->name('stories.show');
+Route::post('/stories/{story}/view', [StoryController::class, 'view'])
+    ->middleware('throttle:120,1')->name('stories.view');
 
 // Payment provider browser return: signature + status lookup decide credit.
 Route::get('/payments/return/{provider}', [WalletController::class, 'paymentReturn'])->name('payments.return');
@@ -192,6 +223,40 @@ Route::middleware('auth')->group(function () {
             Route::get('/matchmaking/{uuid}/pdf', [MatchmakingController::class, 'pdf'])->name('matchmaking.pdf');
         });
 
+        // AI Astro chat (Phase 6). Send endpoints are rate-limited;
+        // the server-side daily cap (ai.daily_cap) also applies.
+        Route::middleware('permission:ai.use')->prefix('ai-astro')->name('ai.')->group(function () {
+            Route::post('/conversations', [AiAstroController::class, 'storeConversation'])->middleware('throttle:30,1')->name('conversations.store');
+            Route::get('/conversations/{uuid}', [AiAstroController::class, 'showConversation'])->name('conversations.show');
+            Route::delete('/conversations/{uuid}', [AiAstroController::class, 'destroyConversation'])->name('conversations.destroy');
+            Route::post('/conversations/{uuid}/messages', [AiAstroController::class, 'send'])->middleware('throttle:30,1')->name('messages.store');
+            Route::post('/conversations/{uuid}/stream', [AiAstroController::class, 'stream'])->middleware('throttle:30,1')->name('messages.stream');
+            Route::post('/messages/{message}/feedback', [AiAstroController::class, 'feedback'])->name('messages.feedback');
+            Route::get('/usage', [AiAstroController::class, 'usage'])->name('usage');
+            Route::post('/subscribe', [AiAstroController::class, 'subscribe'])->middleware('throttle:10,1')->name('subscribe');
+        });
+
+        // Phase 6 live hosting, chat, gifts (auth-only).
+        Route::get('/live/create', [LiveController::class, 'create'])->middleware('permission:live.host')->name('live.create');
+        Route::post('/live', [LiveController::class, 'store'])->middleware('permission:live.host')->name('live.store');
+        Route::get('/live/manage', [LiveController::class, 'manage'])->middleware('permission:live.host')->name('live.manage');
+        Route::put('/live/{live}', [LiveController::class, 'update'])->whereNumber('live')->name('live.update');
+        Route::post('/live/{live}/go-live', [LiveController::class, 'goLive'])->whereNumber('live')->name('live.go-live');
+        Route::post('/live/{live}/end', [LiveController::class, 'end'])->whereNumber('live')->name('live.end');
+        Route::post('/live/{live}/cancel', [LiveController::class, 'cancel'])->whereNumber('live')->name('live.cancel');
+        Route::post('/live/{live}/slow-mode', [LiveController::class, 'slowMode'])->whereNumber('live')->name('live.slow-mode');
+        Route::post('/live/{live}/replay', [LiveController::class, 'attachReplay'])->whereNumber('live')->name('live.replay.attach');
+        Route::post('/live/{live}/messages', [LiveController::class, 'storeMessage'])->whereNumber('live')->middleware('throttle:120,1')->name('live.messages.store');
+        Route::delete('/live/{live}/messages/{message}', [LiveController::class, 'deleteMessage'])->whereNumber(['live', 'message'])->name('live.messages.destroy');
+        Route::post('/live/{live}/restrict', [LiveController::class, 'restrict'])->whereNumber('live')->name('live.restrict');
+        Route::post('/live/{live}/unrestrict', [LiveController::class, 'unrestrict'])->whereNumber('live')->name('live.unrestrict');
+        Route::post('/live/{live}/gifts', [LiveController::class, 'sendGift'])->whereNumber('live')->middleware('throttle:60,1')->name('live.gifts.send');
+        Route::post('/astrologers/{slug}/gifts', [GiftController::class, 'sendToProfile'])->middleware('throttle:60,1')->name('astrologers.gifts.send');
+        Route::get('/gifts/history', [GiftController::class, 'history'])->name('gifts.history');
+
+        Route::post('/stories/{story}/react', [StoryController::class, 'react'])
+            ->middleware('throttle:60,1')->name('stories.react');
+
         // Astrologer onboarding (any signed-in user may apply; the
         // astrologer role is granted on admin approval only).
         Route::prefix('astrologer')->name('astrologer.')->group(function () {
@@ -218,6 +283,12 @@ Route::middleware('auth')->group(function () {
             Route::post('/earnings/payout-methods', [EarningsController::class, 'storePayoutMethod'])->name('earnings.payout-methods.store');
             Route::post('/earnings/withdraw', [EarningsController::class, 'withdraw'])->name('earnings.withdraw');
             Route::get('/consultations', [ConsultationController::class, 'astrologerIndex'])->name('consultations.index');
+            Route::get('/stories', [StoryController::class, 'mine'])
+                ->middleware('permission:stories.create')->name('stories.index');
+            Route::post('/stories', [StoryController::class, 'store'])
+                ->middleware(['permission:stories.create', 'throttle:30,1'])->name('stories.store');
+            Route::delete('/stories/{story}', [StoryController::class, 'destroy'])
+                ->middleware('permission:stories.create')->name('stories.destroy');
         });
 
         // Permission-based admin area: staff roles holding
@@ -425,6 +496,54 @@ Route::middleware('auth')->group(function () {
                     ->middleware('permission:horoscope.update')->name('horoscope.update');
                 Route::delete('/horoscope/{horoscope}', [HoroscopeAdminController::class, 'destroy'])
                     ->middleware('permission:horoscope.delete')->name('horoscope.destroy');
+
+                // AI Astro admin (Phase 6)
+                Route::get('/ai', [AiAdminController::class, 'index'])
+                    ->middleware('permission:ai.admin.view')->name('ai.index');
+                Route::put('/ai/settings', [AiAdminController::class, 'updateSettings'])
+                    ->middleware('permission:ai.admin.update')->name('ai.settings.update');
+                Route::post('/ai/plans', [AiAdminController::class, 'storePlan'])
+                    ->middleware('permission:ai.admin.update')->name('ai.plans.store');
+                Route::put('/ai/plans/{plan}', [AiAdminController::class, 'updatePlan'])
+                    ->middleware('permission:ai.admin.update')->name('ai.plans.update');
+                Route::delete('/ai/plans/{plan}', [AiAdminController::class, 'destroyPlan'])
+                    ->middleware('permission:ai.admin.update')->name('ai.plans.destroy');
+
+                // Phase 6 live + gifts admin.
+                Route::get('/live', [LiveAdminController::class, 'index'])
+                    ->middleware('permission:live.admin.view,live.moderate')->name('live.index');
+                Route::get('/live/{live}', [LiveAdminController::class, 'show'])->whereNumber('live')
+                    ->middleware('permission:live.admin.view,live.moderate')->name('live.show');
+                Route::post('/live/{live}/force-end', [LiveAdminController::class, 'forceEnd'])->whereNumber('live')
+                    ->middleware('permission:live.admin.update,live.moderate')->name('live.force-end');
+                Route::post('/live/{live}/cancel', [LiveAdminController::class, 'cancel'])->whereNumber('live')
+                    ->middleware('permission:live.admin.update,live.moderate')->name('live.cancel');
+                Route::delete('/live/{live}/messages/{message}', [LiveAdminController::class, 'deleteMessage'])->whereNumber(['live', 'message'])
+                    ->middleware('permission:live.admin.update,live.moderate')->name('live.messages.destroy');
+                Route::post('/live/{live}/replay', [LiveAdminController::class, 'attachReplay'])->whereNumber('live')
+                    ->middleware('permission:live.admin.update')->name('live.replay.attach');
+                Route::get('/gifts', [GiftAdminController::class, 'index'])
+                    ->middleware('permission:gifts.admin.view')->name('gifts.index');
+                Route::post('/gifts', [GiftAdminController::class, 'store'])
+                    ->middleware('permission:gifts.admin.update')->name('gifts.store');
+                Route::put('/gifts/commission', [GiftAdminController::class, 'updateCommission'])
+                    ->middleware('permission:gifts.admin.update')->name('gifts.commission');
+                Route::put('/gifts/{gift}', [GiftAdminController::class, 'update'])->whereNumber('gift')
+                    ->middleware('permission:gifts.admin.update')->name('gifts.update');
+                Route::delete('/gifts/{gift}', [GiftAdminController::class, 'destroy'])->whereNumber('gift')
+                    ->middleware('permission:gifts.admin.update')->name('gifts.destroy');
+
+                Route::get('/stories', [StoryAdminController::class, 'index'])
+                    ->middleware('permission:stories.admin.view')->name('stories.index');
+                Route::post('/stories/{story}/approve', [StoryAdminController::class, 'approve'])
+                    ->middleware('permission:stories.moderate')->name('stories.approve');
+                Route::post('/stories/{story}/reject', [StoryAdminController::class, 'reject'])
+                    ->middleware('permission:stories.moderate')->name('stories.reject');
+                Route::post('/stories/{story}/remove', [StoryAdminController::class, 'remove'])
+                    ->middleware('permission:stories.moderate')->name('stories.remove');
+                // Any-of permission check lives in the controller (ai/live/stories admin).
+                Route::get('/reports/phase6', [Phase6ReportsController::class, 'index'])
+                    ->name('reports.phase6');
 
                 // Admin's own profile (shared profile backend, admin chrome)
                 Route::prefix('profile')->name('profile.')->group(function () {

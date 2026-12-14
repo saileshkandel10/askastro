@@ -50,6 +50,9 @@ function logout() {
                 <nav class="hidden items-center gap-5 lg:flex" :aria-label="t('app.nav.menu')">
                     <Link href="/" class="text-sm font-medium text-navy-100 hover:text-gold-300">{{ t('app.nav.home') }}</Link>
                     <Link href="/astrologers" class="text-sm font-medium text-navy-100 hover:text-gold-300">{{ t('app.astrologer.nav_astrologers') }}</Link>
+                    <Link href="/ai-astro" class="text-sm font-medium text-navy-100 hover:text-gold-300">{{ t('app.ai.nav') }}</Link>
+                    <Link href="/live" class="text-sm font-medium text-navy-100 hover:text-gold-300">{{ t('app.nav.live') }}</Link>
+                    <Link href="/stories" class="text-sm font-medium text-navy-100 hover:text-gold-300">{{ t('app.stories.title') }}</Link>
                     <Link href="/astrologer/apply" class="text-sm font-medium text-navy-100 hover:text-gold-300">{{ t('app.astrologer.become') }}</Link>
                     <template v-if="user">
                         <Link href="/dashboard" class="inline-flex items-center gap-1.5 text-sm font-medium text-navy-100 hover:text-gold-300">
@@ -92,6 +95,9 @@ function logout() {
             <nav v-if="menuOpen" class="space-y-1 border-t border-white/10 px-4 pb-4 pt-2 lg:hidden" :aria-label="t('app.nav.menu')">
                 <Link href="/" class="block rounded-control px-3 py-2.5 text-sm hover:bg-white/10">{{ t('app.nav.home') }}</Link>
                 <Link href="/astrologers" class="block rounded-control px-3 py-2.5 text-sm hover:bg-white/10">{{ t('app.astrologer.nav_astrologers') }}</Link>
+                <Link href="/ai-astro" class="block rounded-control px-3 py-2.5 text-sm hover:bg-white/10">{{ t('app.ai.nav') }}</Link>
+                <Link href="/live" class="block rounded-control px-3 py-2.5 text-sm hover:bg-white/10">{{ t('app.nav.live') }}</Link>
+                <Link href="/stories" class="block rounded-control px-3 py-2.5 text-sm hover:bg-white/10">{{ t('app.stories.title') }}</Link>
                 <Link href="/astrologer/apply" class="block rounded-control px-3 py-2.5 text-sm hover:bg-white/10">{{ t('app.astrologer.become') }}</Link>
                 <template v-if="user">
                     <Link href="/dashboard" class="block rounded-control px-3 py-2.5 text-sm hover:bg-white/10">{{ t('app.nav.dashboard') }}</Link>

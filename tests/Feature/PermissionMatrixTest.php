@@ -50,7 +50,7 @@ test('permission matrix grants each role its intended scope', function () {
     }
 
     $customer = User::factory()->customer()->create();
-    expect($customer->permissionSlugs())->toEqualCanonicalizing(['profile.view', 'profile.update', 'astrology.use'])
+    expect($customer->permissionSlugs())->toEqualCanonicalizing(['profile.view', 'profile.update', 'astrology.use', 'ai.use'])
         ->and($customer->hasPermission('dashboard.admin.view'))->toBeFalse();
 });
 

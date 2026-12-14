@@ -21,6 +21,7 @@ import AppLayout from '@/Layouts/AppLayout.vue';
 import AppButton from '@/Components/ui/AppButton.vue';
 import AppCard from '@/Components/ui/AppCard.vue';
 import SectionHeading from '@/Components/ui/SectionHeading.vue';
+import StoryRail from '@/Components/Stories/StoryRail.vue';
 
 const { t } = useI18n();
 const page = usePage();
@@ -69,6 +70,8 @@ const trust = [
             </div>
             <p class="mx-auto mt-8 max-w-2xl text-sm text-navy-300">{{ t('app.home.phase_note') }}</p>
         </section>
+
+        <StoryRail class="mt-10" />
 
         <!-- How it will work (information only until those phases ship) -->
         <section class="mt-16" aria-labelledby="how-heading">
