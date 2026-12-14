@@ -1,0 +1,331 @@
+<?php
+
+use App\Http\Controllers\Web\Admin\AuditLogController;
+use App\Http\Controllers\Web\Admin\CountryController;
+use App\Http\Controllers\Web\Admin\CurrencyController;
+use App\Http\Controllers\Web\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Web\Admin\FeatureFlagController;
+use App\Http\Controllers\Web\Admin\LocaleController as AdminLocaleController;
+use App\Http\Controllers\Web\Admin\NotificationTemplateController;
+use App\Http\Controllers\Web\Admin\PermissionController;
+use App\Http\Controllers\Web\Admin\ProfileController as AdminProfileController;
+use App\Http\Controllers\Web\Admin\RoleController;
+use App\Http\Controllers\Web\Admin\SettingsController;
+use App\Http\Controllers\Web\Admin\TranslationController;
+use App\Http\Controllers\Web\Admin\UserController;
+use App\Http\Controllers\Web\Admin\AstrologerAdminController;
+use App\Http\Controllers\Web\Astrologer\ApplicationController as AstrologerApplicationController;
+use App\Http\Controllers\Web\Astrologer\AreaController as AstrologerAreaController;
+use App\Http\Controllers\Web\MarketplaceController;
+use App\Http\Controllers\Web\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\Web\Auth\EmailVerificationController;
+use App\Http\Controllers\Web\Auth\OtpController;
+use App\Http\Controllers\Web\Auth\PasswordResetController;
+use App\Http\Controllers\Web\Auth\RegisteredUserController;
+use App\Http\Controllers\Web\Auth\SocialLoginController;
+use App\Http\Controllers\Web\DashboardController;
+use App\Http\Controllers\Web\HomeController;
+use App\Http\Controllers\Web\LocaleController;
+use App\Http\Controllers\Web\ManifestController;
+use App\Http\Controllers\Web\Profile\DeviceController;
+use App\Http\Controllers\Web\Profile\ProfileController;
+use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
+
+Route::get('/', HomeController::class)->name('home');
+
+// Public astrologer marketplace (approved + active + visible only).
+Route::get('/astrologers', [MarketplaceController::class, 'index'])->name('astrologers.index');
+Route::get('/astrologers/{slug}', [MarketplaceController::class, 'show'])->name('astrologers.show');
+
+Route::post('/locale', [LocaleController::class, 'update'])->name('locale.update');
+
+Route::get('/offline', fn () => Inertia::render('Offline'))->name('offline');
+
+// Dynamic PWA manifest from settings (replaces the static file).
+Route::get('/manifest.webmanifest', ManifestController::class)->name('manifest');
+
+Route::middleware('guest')->group(function () {
+    Route::get('/register', [RegisteredUserController::class, 'create'])->name('register');
+    Route::post('/register', [RegisteredUserController::class, 'store'])
+        ->middleware('throttle:auth');
+    Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');
+    Route::post('/login', [AuthenticatedSessionController::class, 'store'])
+        ->middleware('throttle:auth');
+
+    Route::get('/forgot-password', [PasswordResetController::class, 'request'])
+        ->name('password.request');
+    Route::post('/forgot-password', [PasswordResetController::class, 'email'])
+        ->middleware('throttle:password-reset')->name('password.email');
+    Route::get('/reset-password/{token}', [PasswordResetController::class, 'reset'])
+        ->name('password.reset');
+    Route::post('/reset-password', [PasswordResetController::class, 'update'])
+        ->middleware('throttle:password-reset')->name('password.update');
+
+    // OTP login page: 503 until a real provider is configured + flag on.
+    Route::get('/login/otp', [OtpController::class, 'create'])->name('otp.login');
+
+    // Social login: 503 until adapter + credentials configured + flag on.
+    Route::get('/auth/social/{provider}/redirect', [SocialLoginController::class, 'redirect'])
+        ->name('social.redirect');
+    Route::get('/auth/social/{provider}/callback', [SocialLoginController::class, 'callback'])
+        ->name('social.callback');
+});
+
+// OTP request/verify also serve signed-in phone verification.
+Route::post('/login/otp/request', [OtpController::class, 'request'])
+    ->middleware('throttle:otp')->name('otp.request');
+Route::post('/login/otp/verify', [OtpController::class, 'verify'])
+    ->middleware('throttle:otp')->name('otp.verify');
+
+// Signed email verification link (works signed-in or signed-out).
+Route::get('/email/verify/{id}/{hash}', [EmailVerificationController::class, 'verify'])
+    ->middleware(['signed', 'throttle:verification'])
+    ->name('verification.verify');
+
+Route::middleware('auth')->group(function () {
+    Route::get('/email/verify', [EmailVerificationController::class, 'notice'])
+        ->name('verification.notice');
+    Route::post('/email/verification-notification', [EmailVerificationController::class, 'resend'])
+        ->middleware('throttle:verification')->name('verification.send');
+    Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
+
+    // Everything below additionally requires a verified email only when
+    // the email_verification_required flag is enabled (default off).
+    Route::middleware('email.verified')->group(function () {
+        Route::get('/dashboard', DashboardController::class)->name('dashboard');
+
+        Route::prefix('profile')->name('profile.')->group(function () {
+            Route::get('/', [ProfileController::class, 'show'])->name('show');
+            Route::put('/', [ProfileController::class, 'update'])->name('update');
+            Route::post('/avatar', [ProfileController::class, 'updateAvatar'])->name('avatar');
+            Route::put('/password', [ProfileController::class, 'updatePassword'])->name('password');
+            Route::get('/addresses', [ProfileController::class, 'addresses'])->name('addresses.index');
+            Route::post('/addresses', [ProfileController::class, 'storeAddress'])->name('addresses.store');
+            Route::put('/addresses/{address}', [ProfileController::class, 'updateAddress'])->name('addresses.update');
+            Route::delete('/addresses/{address}', [ProfileController::class, 'destroyAddress'])->name('addresses.destroy');
+            Route::put('/consents', [ProfileController::class, 'updateConsents'])->name('consents.update');
+
+            Route::get('/devices', [DeviceController::class, 'index'])->name('devices');
+            Route::delete('/devices/{device}', [DeviceController::class, 'destroy'])->name('devices.destroy');
+            Route::post('/devices/logout-others', [DeviceController::class, 'logoutOthers'])
+                ->name('devices.logout-others');
+            Route::delete('/tokens/{token}', [DeviceController::class, 'destroyToken'])
+                ->name('tokens.destroy');
+        });
+
+        Route::post('/astrologers/{slug}/favorite', [MarketplaceController::class, 'toggleFavorite'])
+            ->name('astrologers.favorite');
+        Route::get('/favorites', [MarketplaceController::class, 'favorites'])->name('favorites');
+
+        // Astrologer onboarding (any signed-in user may apply; the
+        // astrologer role is granted on admin approval only).
+        Route::prefix('astrologer')->name('astrologer.')->group(function () {
+            Route::get('/apply', [AstrologerApplicationController::class, 'show'])->name('apply');
+            Route::put('/apply', [AstrologerApplicationController::class, 'update'])->name('apply.update');
+            Route::post('/apply/submit', [AstrologerApplicationController::class, 'submit'])->name('apply.submit');
+            Route::post('/apply/documents', [AstrologerApplicationController::class, 'storeDocument'])->name('documents.store');
+            Route::delete('/apply/documents/{document}', [AstrologerApplicationController::class, 'destroyDocument'])->name('documents.destroy');
+            Route::get('/apply/documents/{document}/download', [AstrologerApplicationController::class, 'downloadDocument'])->name('documents.download');
+
+            // Approved-astrologer area (controller also checks approval).
+            Route::get('/dashboard', [AstrologerAreaController::class, 'dashboard'])->name('dashboard');
+            Route::get('/availability', [AstrologerAreaController::class, 'availability'])->name('availability');
+            Route::put('/availability', [AstrologerAreaController::class, 'updateAvailability'])->name('availability.update');
+            Route::get('/pricing', [AstrologerAreaController::class, 'pricing'])->name('pricing');
+            Route::put('/pricing', [AstrologerAreaController::class, 'updatePricing'])->name('pricing.update');
+            Route::post('/online-status', [AstrologerAreaController::class, 'setOnlineStatus'])->name('online-status');
+            Route::get('/history', [AstrologerAreaController::class, 'history'])->name('history');
+            Route::post('/history/{reservation}/cancel', [AstrologerAreaController::class, 'cancelReservation'])->name('history.cancel');
+            Route::get('/reviews', [AstrologerAreaController::class, 'reviews'])->name('reviews');
+            Route::get('/notifications', [AstrologerAreaController::class, 'notifications'])->name('notifications');
+            Route::post('/notifications/read', [AstrologerAreaController::class, 'markNotificationsRead'])->name('notifications.read');
+        });
+
+        // Permission-based admin area: staff roles holding
+        // dashboard.admin.view (finance/support/content) can enter;
+        // each route keeps its own granular permission.
+        Route::middleware('permission:dashboard.admin.view')
+            ->prefix('admin')->name('admin.')->group(function () {
+                Route::get('/', AdminDashboardController::class)->name('dashboard');
+
+                // Users
+                Route::get('/users', [UserController::class, 'index'])
+                    ->middleware('permission:users.view')->name('users.index');
+                Route::get('/users/create', [UserController::class, 'create'])
+                    ->middleware('permission:users.create')->name('users.create');
+                Route::post('/users', [UserController::class, 'store'])
+                    ->middleware('permission:users.create')->name('users.store');
+                Route::get('/users/{user}', [UserController::class, 'show'])
+                    ->middleware('permission:users.view')->name('users.show');
+                Route::get('/users/{user}/edit', [UserController::class, 'edit'])
+                    ->middleware('permission:users.update')->name('users.edit');
+                Route::put('/users/{user}', [UserController::class, 'update'])
+                    ->middleware('permission:users.update')->name('users.update');
+                Route::delete('/users/{user}', [UserController::class, 'destroy'])
+                    ->middleware('permission:users.delete')->name('users.destroy');
+
+                // Roles & permissions
+                Route::get('/roles', [RoleController::class, 'index'])
+                    ->middleware('permission:roles.view')->name('roles.index');
+                Route::get('/roles/create', [RoleController::class, 'create'])
+                    ->middleware('permission:roles.create')->name('roles.create');
+                Route::post('/roles', [RoleController::class, 'store'])
+                    ->middleware('permission:roles.create')->name('roles.store');
+                Route::get('/roles/{role}', [RoleController::class, 'show'])
+                    ->middleware('permission:roles.view')->name('roles.show');
+                Route::get('/roles/{role}/edit', [RoleController::class, 'edit'])
+                    ->middleware('permission:roles.update')->name('roles.edit');
+                Route::put('/roles/{role}', [RoleController::class, 'update'])
+                    ->middleware('permission:roles.update')->name('roles.update');
+                Route::delete('/roles/{role}', [RoleController::class, 'destroy'])
+                    ->middleware('permission:roles.delete')->name('roles.destroy');
+
+                Route::get('/permissions', [PermissionController::class, 'index'])
+                    ->middleware('permission:permissions.view')->name('permissions.index');
+                Route::get('/permissions/{permission}/edit', [PermissionController::class, 'edit'])
+                    ->middleware('permission:permissions.update')->name('permissions.edit');
+                Route::put('/permissions/{permission}', [PermissionController::class, 'update'])
+                    ->middleware('permission:permissions.update')->name('permissions.update');
+
+                // Reference data: countries / currencies / locales
+                foreach ([
+                    ['countries', CountryController::class, 'country'],
+                    ['currencies', CurrencyController::class, 'currency'],
+                    ['locales', AdminLocaleController::class, 'locale'],
+                ] as [$resource, $controller, $param]) {
+                    Route::get("/{$resource}", [$controller, 'index'])
+                        ->middleware("permission:{$resource}.view")->name("{$resource}.index");
+                    Route::get("/{$resource}/create", [$controller, 'create'])
+                        ->middleware("permission:{$resource}.create")->name("{$resource}.create");
+                    Route::post("/{$resource}", [$controller, 'store'])
+                        ->middleware("permission:{$resource}.create")->name("{$resource}.store");
+                    Route::get("/{$resource}/{{$param}}/edit", [$controller, 'edit'])
+                        ->middleware("permission:{$resource}.update")->name("{$resource}.edit");
+                    Route::put("/{$resource}/{{$param}}", [$controller, 'update'])
+                        ->middleware("permission:{$resource}.update")->name("{$resource}.update");
+                    Route::delete("/{$resource}/{{$param}}", [$controller, 'destroy'])
+                        ->middleware("permission:{$resource}.delete")->name("{$resource}.destroy");
+                    if ($resource !== 'countries') {
+                        Route::post("/{$resource}/{{$param}}/set-default", [$controller, 'setDefault'])
+                            ->middleware("permission:{$resource}.update")->name("{$resource}.set-default");
+                    }
+                }
+
+                // Configuration center
+                Route::get('/settings', [SettingsController::class, 'index'])
+                    ->middleware('permission:settings.view')->name('settings.index');
+                Route::put('/settings', [SettingsController::class, 'update'])
+                    ->middleware('permission:settings.update')->name('settings.update');
+                // POST alias for multipart logo/favicon uploads.
+                Route::post('/settings', [SettingsController::class, 'update'])
+                    ->middleware('permission:settings.update')->name('settings.update.post');
+
+                // Feature flags
+                Route::get('/feature-flags', [FeatureFlagController::class, 'index'])
+                    ->middleware('permission:feature-flags.view')->name('feature-flags.index');
+                Route::get('/feature-flags/create', [FeatureFlagController::class, 'create'])
+                    ->middleware('permission:feature-flags.create')->name('feature-flags.create');
+                Route::post('/feature-flags', [FeatureFlagController::class, 'store'])
+                    ->middleware('permission:feature-flags.create')->name('feature-flags.store');
+                Route::get('/feature-flags/{featureFlag}/edit', [FeatureFlagController::class, 'edit'])
+                    ->middleware('permission:feature-flags.update')->name('feature-flags.edit');
+                Route::put('/feature-flags/{featureFlag}', [FeatureFlagController::class, 'update'])
+                    ->middleware('permission:feature-flags.update')->name('feature-flags.update');
+                Route::post('/feature-flags/{featureFlag}/toggle', [FeatureFlagController::class, 'toggle'])
+                    ->middleware('permission:feature-flags.update')->name('feature-flags.toggle');
+                Route::delete('/feature-flags/{featureFlag}', [FeatureFlagController::class, 'destroy'])
+                    ->middleware('permission:feature-flags.delete')->name('feature-flags.destroy');
+
+                // Audit logs (read-only)
+                Route::get('/audit-logs', [AuditLogController::class, 'index'])
+                    ->middleware('permission:audit-logs.view')->name('audit-logs.index');
+                Route::get('/audit-logs/{auditLog}', [AuditLogController::class, 'show'])
+                    ->middleware('permission:audit-logs.view')->name('audit-logs.show');
+
+                // Notification templates
+                Route::get('/notification-templates', [NotificationTemplateController::class, 'index'])
+                    ->middleware('permission:notification-templates.view')->name('notification-templates.index');
+                Route::get('/notification-templates/create', [NotificationTemplateController::class, 'create'])
+                    ->middleware('permission:notification-templates.create')->name('notification-templates.create');
+                Route::post('/notification-templates', [NotificationTemplateController::class, 'store'])
+                    ->middleware('permission:notification-templates.create')->name('notification-templates.store');
+                Route::get('/notification-templates/{notificationTemplate}/edit', [NotificationTemplateController::class, 'edit'])
+                    ->middleware('permission:notification-templates.update')->name('notification-templates.edit');
+                Route::put('/notification-templates/{notificationTemplate}', [NotificationTemplateController::class, 'update'])
+                    ->middleware('permission:notification-templates.update')->name('notification-templates.update');
+                Route::delete('/notification-templates/{notificationTemplate}', [NotificationTemplateController::class, 'destroy'])
+                    ->middleware('permission:notification-templates.delete')->name('notification-templates.destroy');
+
+                // Translations (DB overrides over lang files)
+                Route::get('/translations', [TranslationController::class, 'index'])
+                    ->middleware('permission:translations.view')->name('translations.index');
+                Route::put('/translations', [TranslationController::class, 'update'])
+                    ->middleware('permission:translations.update')->name('translations.update');
+                Route::delete('/translations', [TranslationController::class, 'destroy'])
+                    ->middleware('permission:translations.update')->name('translations.destroy');
+
+                // Astrologer verification + marketplace admin
+                Route::get('/astrologers', [AstrologerAdminController::class, 'index'])
+                    ->middleware('permission:astrologers.view')->name('astrologers.index');
+                Route::get('/astrologers/{astrologer}', [AstrologerAdminController::class, 'show'])
+                    ->middleware('permission:astrologers.view')->name('astrologers.show');
+                Route::get('/astrologer-documents/{document}', [AstrologerAdminController::class, 'document'])
+                    ->middleware('permission:astrologers.view')->name('astrologer-documents.show');
+                Route::post('/astrologers/{astrologer}/approve', [AstrologerAdminController::class, 'approve'])
+                    ->middleware('permission:astrologers.approve')->name('astrologers.approve');
+                Route::post('/astrologers/{astrologer}/reject', [AstrologerAdminController::class, 'reject'])
+                    ->middleware('permission:astrologers.reject')->name('astrologers.reject');
+                Route::post('/astrologers/{astrologer}/request-corrections', [AstrologerAdminController::class, 'requestCorrections'])
+                    ->middleware('permission:astrologers.request-corrections')->name('astrologers.request-corrections');
+                Route::post('/astrologers/{astrologer}/suspend', [AstrologerAdminController::class, 'suspend'])
+                    ->middleware('permission:astrologers.suspend')->name('astrologers.suspend');
+                Route::post('/astrologers/{astrologer}/reactivate', [AstrologerAdminController::class, 'reactivate'])
+                    ->middleware('permission:astrologers.reactivate')->name('astrologers.reactivate');
+                Route::get('/specializations', [AstrologerAdminController::class, 'specializations'])
+                    ->middleware('permission:specializations.manage')->name('specializations.index');
+                Route::post('/specializations', [AstrologerAdminController::class, 'storeSpecialization'])
+                    ->middleware('permission:specializations.manage')->name('specializations.store');
+                Route::put('/specializations/{specialization}', [AstrologerAdminController::class, 'updateSpecialization'])
+                    ->middleware('permission:specializations.manage')->name('specializations.update');
+                Route::delete('/specializations/{specialization}', [AstrologerAdminController::class, 'destroySpecialization'])
+                    ->middleware('permission:specializations.manage')->name('specializations.destroy');
+                Route::get('/pricing-rules', [AstrologerAdminController::class, 'pricingRules'])
+                    ->middleware('permission:pricing.manage')->name('pricing-rules.index');
+                Route::post('/pricing-rules', [AstrologerAdminController::class, 'storePricingRule'])
+                    ->middleware('permission:pricing.manage')->name('pricing-rules.store');
+                Route::put('/pricing-rules/{pricingRule}', [AstrologerAdminController::class, 'updatePricingRule'])
+                    ->middleware('permission:pricing.manage')->name('pricing-rules.update');
+                Route::delete('/pricing-rules/{pricingRule}', [AstrologerAdminController::class, 'destroyPricingRule'])
+                    ->middleware('permission:pricing.manage')->name('pricing-rules.destroy');
+
+                // Admin's own profile (shared profile backend, admin chrome)
+                Route::prefix('profile')->name('profile.')->group(function () {
+                    Route::get('/', [AdminProfileController::class, 'show'])
+                        ->middleware('permission:profile.view')->name('show');
+                    Route::put('/', [ProfileController::class, 'update'])
+                        ->middleware('permission:profile.update')->name('update');
+                    Route::post('/avatar', [ProfileController::class, 'updateAvatar'])
+                        ->middleware('permission:profile.update')->name('avatar');
+                    Route::put('/password', [ProfileController::class, 'updatePassword'])
+                        ->middleware('permission:profile.update')->name('password');
+                    Route::post('/addresses', [ProfileController::class, 'storeAddress'])
+                        ->middleware('permission:profile.update')->name('addresses.store');
+                    Route::put('/addresses/{address}', [ProfileController::class, 'updateAddress'])
+                        ->middleware('permission:profile.update')->name('addresses.update');
+                    Route::delete('/addresses/{address}', [ProfileController::class, 'destroyAddress'])
+                        ->middleware('permission:profile.update')->name('addresses.destroy');
+                    Route::put('/consents', [ProfileController::class, 'updateConsents'])
+                        ->middleware('permission:profile.update')->name('consents.update');
+                    Route::get('/devices', [AdminProfileController::class, 'devices'])
+                        ->middleware('permission:profile.view')->name('devices');
+                    Route::delete('/devices/{device}', [DeviceController::class, 'destroy'])
+                        ->middleware('permission:profile.update')->name('devices.destroy');
+                    Route::post('/devices/logout-others', [DeviceController::class, 'logoutOthers'])
+                        ->middleware('permission:profile.update')->name('devices.logout-others');
+                    Route::delete('/tokens/{token}', [DeviceController::class, 'destroyToken'])
+                        ->middleware('permission:profile.update')->name('tokens.destroy');
+                });
+            });
+    });
+});

@@ -1,0 +1,165 @@
+<?php
+
+return [
+    /*
+    |--------------------------------------------------------------------------
+    | Supported locales
+    |--------------------------------------------------------------------------
+    | Nepal first, international later. Every user-facing string must exist in
+    | each of these locales (lang/{locale}/app.php and auth.php).
+    */
+    'locales' => ['en', 'ne', 'hi'],
+
+    'locale_names' => [
+        'en' => 'English',
+        'ne' => 'नेपाली',
+        'hi' => 'हिन्दी',
+    ],
+
+    'default_locale' => env('APP_LOCALE', 'en'),
+    'default_currency' => env('ASKASTRO_DEFAULT_CURRENCY', 'NPR'),
+    'timezone' => env('APP_TIMEZONE', 'Asia/Kathmandu'),
+
+    /*
+    | Seeded system role slugs. Roles are database rows (see
+    | RolePermissionSeeder, which also reconciles the legacy Phase 1 slugs
+    | support -> support_agent and finance -> finance_manager without losing
+    | assignments); this list is the canonical set used by middleware,
+    | gates, validation and tests.
+    */
+    'roles' => [
+        'super_admin',
+        'admin',
+        'finance_manager',
+        'astrologer',
+        'customer',
+        'puja_provider',
+        'shop_vendor',
+        'instructor',
+        'support_agent',
+        'content_manager',
+    ],
+
+    'admin_roles' => ['super_admin', 'admin'],
+
+    /*
+    | Canonical permission catalog: slug => [group, name]. Seeded into the
+    | permissions table by RolePermissionSeeder; the role => permission
+    | matrix lives in that seeder. Authorization checks use the slugs via
+    | User::hasPermission(), the `permission:` middleware, policies and
+    | Gate abilities of the same name (e.g. $user->can('settings.update')).
+    */
+    'permissions' => [
+        'dashboard.admin.view' => ['dashboard', 'View admin dashboard'],
+        'dashboard.view' => ['dashboard', 'View own dashboard'],
+        'users.view' => ['users', 'View users'],
+        'users.create' => ['users', 'Create users'],
+        'users.update' => ['users', 'Update users'],
+        'users.delete' => ['users', 'Delete users'],
+        'roles.view' => ['roles', 'View roles'],
+        'roles.create' => ['roles', 'Create roles'],
+        'roles.update' => ['roles', 'Update roles and assign them'],
+        'roles.delete' => ['roles', 'Delete roles'],
+        'permissions.view' => ['permissions', 'View permissions'],
+        'permissions.update' => ['permissions', 'Update role permission matrix'],
+        'settings.view' => ['settings', 'View platform settings'],
+        'settings.update' => ['settings', 'Update platform settings'],
+        'feature-flags.view' => ['feature-flags', 'View feature flags'],
+        'feature-flags.create' => ['feature-flags', 'Create feature flags'],
+        'feature-flags.update' => ['feature-flags', 'Update feature flags'],
+        'feature-flags.delete' => ['feature-flags', 'Delete feature flags'],
+        'audit-logs.view' => ['audit-logs', 'View audit logs'],
+        'countries.view' => ['countries', 'View countries'],
+        'countries.create' => ['countries', 'Create countries'],
+        'countries.update' => ['countries', 'Update countries'],
+        'countries.delete' => ['countries', 'Delete countries'],
+        'currencies.view' => ['currencies', 'View currencies'],
+        'currencies.create' => ['currencies', 'Create currencies'],
+        'currencies.update' => ['currencies', 'Update currencies'],
+        'currencies.delete' => ['currencies', 'Delete currencies'],
+        'locales.view' => ['locales', 'View locales'],
+        'locales.create' => ['locales', 'Create locales'],
+        'locales.update' => ['locales', 'Update locales'],
+        'locales.delete' => ['locales', 'Delete locales'],
+        'notification-templates.view' => ['notification-templates', 'View notification templates'],
+        'notification-templates.create' => ['notification-templates', 'Create notification templates'],
+        'notification-templates.update' => ['notification-templates', 'Update notification templates'],
+        'notification-templates.delete' => ['notification-templates', 'Delete notification templates'],
+        'translations.view' => ['translations', 'View translations'],
+        'translations.update' => ['translations', 'Update translations'],
+        'astrologers.view' => ['astrologers', 'View astrologer applications'],
+        'astrologers.approve' => ['astrologers', 'Approve astrologer applications'],
+        'astrologers.reject' => ['astrologers', 'Reject astrologer applications'],
+        'astrologers.request-corrections' => ['astrologers', 'Request application corrections'],
+        'astrologers.suspend' => ['astrologers', 'Suspend astrologers'],
+        'astrologers.reactivate' => ['astrologers', 'Reactivate astrologers'],
+        'specializations.manage' => ['astrologers', 'Manage specializations'],
+        'pricing.manage' => ['pricing', 'Manage pricing rules'],
+        'reviews.moderate' => ['astrologers', 'Moderate astrologer reviews'],
+        'profile.view' => ['profile', 'View own profile'],
+        'profile.update' => ['profile', 'Update own profile'],
+    ],
+
+    /*
+    | Fallback values for database-driven settings before seeding. The
+    | settings table is the source of truth at runtime; these only cover a
+    | fresh install. Commission is a configuration placeholder only in
+    | Phase 1 — no financial logic reads it yet.
+    */
+    'settings_defaults' => [
+        'platform.name' => 'ASK ASTRO',
+        'platform.default_locale' => 'en',
+        'platform.default_currency' => 'NPR',
+        'platform.timezone' => 'Asia/Kathmandu',
+        'commission.default_percent' => 20,
+        'maintenance.enabled' => false,
+        'maintenance.message' => '',
+        'registration.enabled' => true,
+        'general.logo' => '',
+        'general.favicon' => '',
+        'general.tagline' => '',
+        'contact.email' => '',
+        'contact.phone' => '',
+        'contact.address' => '',
+        'localization.date_format' => 'Y-m-d',
+        'localization.time_format' => 'H:i',
+        'pwa.name' => 'ASK ASTRO',
+        'pwa.short_name' => 'ASK ASTRO',
+        'pwa.theme_color' => '#11152C',
+        'pwa.background_color' => '#F6F1E8',
+        'astrologer.agreement_version' => '1.0',
+        'astrologer.agreement_text' => '',
+        'pricing.min_rate_paisa' => 100,
+        'pricing.max_rate_paisa' => 100000,
+        'pricing.default_chat_paisa' => 2000,
+        'pricing.default_audio_paisa' => 3000,
+        'pricing.default_video_paisa' => 4000,
+    ],
+
+    /* Version recorded with terms/privacy consent rows. */
+    'consent_version' => env('ASKASTRO_CONSENT_VERSION', '1.0'),
+
+    /*
+    | OTP providers: setting otp.provider names a key here; the class must
+    | implement App\Modules\Identity\Contracts\OtpProvider and is built
+    | with the encrypted otp.api_key / otp.sender_id settings. Empty until a
+    | real SMS provider is integrated — OTP endpoints then return 503.
+    */
+    'otp_providers' => [
+        // 'sparrow_sms' => \App\Modules\Identity\Services\SparrowSmsOtpProvider::class,
+    ],
+
+    /*
+    | Social login providers. 'adapter' must implement
+    | App\Modules\Identity\Contracts\SocialProvider; credentials come from
+    | config/services.php env (GOOGLE_CLIENT_ID...) or encrypted settings
+    | social.{provider}_client_id / _client_secret. No adapter/credentials
+    | (the default) = no buttons and 503 routes. No fake flows.
+    */
+    'social' => [
+        'providers' => [
+            'google' => ['adapter' => null],
+            'facebook' => ['adapter' => null],
+        ],
+    ],
+];

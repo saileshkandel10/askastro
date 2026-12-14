@@ -1,0 +1,36 @@
+<script setup>
+import { computed } from 'vue';
+import { Heart, LayoutDashboard, MapPin, MonitorSmartphone, MoonStar, ShieldCheck, Sparkles, UserRound } from 'lucide-vue-next';
+import { useI18n } from 'vue-i18n';
+import DashboardShell from '@/Components/DashboardShell.vue';
+import { usePermissions } from '@/composables/permissions';
+
+const props = defineProps({ active: { type: String, default: 'dashboard' } });
+const { t } = useI18n();
+const { can, hasRole } = usePermissions();
+
+const navItems = computed(() => {
+    const items = [
+        { href: '/dashboard', label: t('app.nav.dashboard'), icon: LayoutDashboard, active: props.active === 'dashboard' },
+        { href: '/astrologers', label: t('app.astrologer.browse_astrologers'), icon: Sparkles, active: props.active === 'astrologers' },
+        { href: '/favorites', label: t('app.astrologer.favorites_title'), icon: Heart, active: props.active === 'favorites' },
+        { href: '/astrologer/apply', label: t('app.astrologer.become'), icon: MoonStar, active: props.active === 'apply' },
+        { href: '/profile', label: t('app.nav.profile'), icon: UserRound, active: props.active === 'profile' },
+        { href: '/profile/addresses', label: t('app.nav.addresses'), icon: MapPin, active: props.active === 'addresses' },
+        { href: '/profile/devices', label: t('app.nav.devices'), icon: MonitorSmartphone, active: props.active === 'devices' },
+    ];
+    if (hasRole('astrologer')) {
+        items.push({ href: '/astrologer/dashboard', label: t('app.nav.astrologer_dashboard'), icon: MoonStar, active: false });
+    }
+    if (can('dashboard.admin.view')) {
+        items.push({ href: '/admin', label: t('app.nav.admin'), icon: ShieldCheck, active: false });
+    }
+    return items;
+});
+</script>
+
+<template>
+    <DashboardShell :title="t('app.dashboard.title')" :nav-items="navItems">
+        <slot />
+    </DashboardShell>
+</template>

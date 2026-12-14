@@ -1,0 +1,125 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../js/**/*.vue';
+
+/*
+ * ASK ASTRO design tokens (Phase 0 — docs/design/design-system.md)
+ * Brand: midnight navy #11152C, royal purple #292448, premium gold #C49A52,
+ * warm ivory #F6F1E8, white. Dark premium surfaces: navy/royal.
+ * Content surfaces: ivory/white. Gold is an accent only — never body text
+ * on white/ivory (contrast); use navy/royal for text there.
+ */
+@theme {
+    --font-sans: 'Inter', 'Noto Sans Devanagari', ui-sans-serif, system-ui,
+        -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
+    --font-display: 'Playfair Display', 'Noto Sans Devanagari', Georgia,
+        'Times New Roman', serif;
+
+    --color-navy-50: #f2f3f8;
+    --color-navy-100: #e3e5f0;
+    --color-navy-200: #c6cbe0;
+    --color-navy-300: #9aa3c4;
+    --color-navy-400: #6b76a3;
+    --color-navy-500: #47507e;
+    --color-navy-600: #333a63;
+    --color-navy-700: #262b4d;
+    --color-navy-800: #1a1e3a;
+    --color-navy-900: #11152c;
+    --color-navy-950: #0a0d1f;
+
+    --color-royal-50: #f4f3f9;
+    --color-royal-100: #e8e6f2;
+    --color-royal-200: #cfcbe4;
+    --color-royal-300: #aba3cd;
+    --color-royal-400: #8276b0;
+    --color-royal-500: #5f5390;
+    --color-royal-600: #463c72;
+    --color-royal-700: #362e5a;
+    --color-royal-800: #292448;
+    --color-royal-900: #1e1a38;
+    --color-royal-950: #141126;
+
+    --color-gold-50: #faf6ec;
+    --color-gold-100: #f3e9d2;
+    --color-gold-200: #e7d3a5;
+    --color-gold-300: #d9ba76;
+    --color-gold-400: #cfa65f;
+    --color-gold-500: #c49a52;
+    --color-gold-600: #a87f3d;
+    --color-gold-700: #86632f;
+    --color-gold-800: #5f4622;
+    --color-gold-900: #3d2d16;
+
+    --color-ivory-50: #fcfaf5;
+    --color-ivory-100: #f6f1e8;
+    --color-ivory-200: #efe6d6;
+    --color-ivory-300: #e3d5ba;
+    --color-ivory-400: #d2bd95;
+
+    --color-success-50: #ecfdf5;
+    --color-success-600: #047857;
+    --color-success-700: #065f46;
+    --color-warning-50: #fffbeb;
+    --color-warning-600: #b45309;
+    --color-warning-700: #92400e;
+    --color-danger-50: #fef2f2;
+    --color-danger-600: #dc2626;
+    --color-danger-700: #b91c1c;
+    --color-info-50: #eff6ff;
+    --color-info-600: #2563eb;
+    --color-info-700: #1d4ed8;
+
+    --shadow-card: 0 1px 2px rgb(17 21 44 / 0.05), 0 8px 24px -12px rgb(17 21 44 / 0.18);
+    --shadow-raised: 0 2px 4px rgb(17 21 44 / 0.06), 0 16px 40px -16px rgb(17 21 44 / 0.28);
+    --shadow-gold: 0 10px 30px -12px rgb(196 154 82 / 0.55);
+
+    --radius-card: 1rem;
+    --radius-control: 0.625rem;
+
+    --animate-fade-up: fade-up 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+
+    @keyframes fade-up {
+        from { opacity: 0; transform: translateY(12px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+    background-color: var(--color-ivory-100);
+    color: var(--color-navy-900);
+    line-height: 1.6;
+}
+
+/* Devanagari needs more line height than Latin. */
+:lang(ne), :lang(hi) { line-height: 1.75; }
+
+:focus-visible {
+    outline: 2px solid var(--color-gold-500);
+    outline-offset: 2px;
+    border-radius: 2px;
+}
+
+/* Premium dark hero: navy to royal with a faint gold glow. */
+.astro-hero {
+    background:
+        radial-gradient(60rem 30rem at 85% -10%, rgb(196 154 82 / 0.22), transparent 60%),
+        radial-gradient(50rem 26rem at 10% 110%, rgb(95 83 144 / 0.35), transparent 60%),
+        linear-gradient(135deg, var(--color-navy-950) 0%, var(--color-navy-900) 45%, var(--color-royal-800) 100%);
+}
+
+.gold-rule {
+    background: linear-gradient(90deg, transparent, var(--color-gold-500), transparent);
+    height: 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+    }
+}
