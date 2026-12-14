@@ -1,10 +1,12 @@
 <?php
 
+use App\Http\Controllers\Web\Admin\AstrologerAdminController;
 use App\Http\Controllers\Web\Admin\AuditLogController;
 use App\Http\Controllers\Web\Admin\CountryController;
 use App\Http\Controllers\Web\Admin\CurrencyController;
 use App\Http\Controllers\Web\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Web\Admin\FeatureFlagController;
+use App\Http\Controllers\Web\Admin\FinanceController as AdminFinanceController;
 use App\Http\Controllers\Web\Admin\LocaleController as AdminLocaleController;
 use App\Http\Controllers\Web\Admin\NotificationTemplateController;
 use App\Http\Controllers\Web\Admin\PermissionController;
@@ -13,10 +15,8 @@ use App\Http\Controllers\Web\Admin\RoleController;
 use App\Http\Controllers\Web\Admin\SettingsController;
 use App\Http\Controllers\Web\Admin\TranslationController;
 use App\Http\Controllers\Web\Admin\UserController;
-use App\Http\Controllers\Web\Admin\AstrologerAdminController;
 use App\Http\Controllers\Web\Astrologer\ApplicationController as AstrologerApplicationController;
 use App\Http\Controllers\Web\Astrologer\AreaController as AstrologerAreaController;
-use App\Http\Controllers\Web\MarketplaceController;
 use App\Http\Controllers\Web\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Web\Auth\EmailVerificationController;
 use App\Http\Controllers\Web\Auth\OtpController;
@@ -24,9 +24,12 @@ use App\Http\Controllers\Web\Auth\PasswordResetController;
 use App\Http\Controllers\Web\Auth\RegisteredUserController;
 use App\Http\Controllers\Web\Auth\SocialLoginController;
 use App\Http\Controllers\Web\DashboardController;
+use App\Http\Controllers\Web\Finance\EarningsController;
+use App\Http\Controllers\Web\Finance\WalletController;
 use App\Http\Controllers\Web\HomeController;
 use App\Http\Controllers\Web\LocaleController;
 use App\Http\Controllers\Web\ManifestController;
+use App\Http\Controllers\Web\MarketplaceController;
 use App\Http\Controllers\Web\Profile\DeviceController;
 use App\Http\Controllers\Web\Profile\ProfileController;
 use Illuminate\Support\Facades\Route;
@@ -37,6 +40,9 @@ Route::get('/', HomeController::class)->name('home');
 // Public astrologer marketplace (approved + active + visible only).
 Route::get('/astrologers', [MarketplaceController::class, 'index'])->name('astrologers.index');
 Route::get('/astrologers/{slug}', [MarketplaceController::class, 'show'])->name('astrologers.show');
+
+// Payment provider browser return: signature + status lookup decide credit.
+Route::get('/payments/return/{provider}', [WalletController::class, 'paymentReturn'])->name('payments.return');
 
 Route::post('/locale', [LocaleController::class, 'update'])->name('locale.update');
 
@@ -118,6 +124,13 @@ Route::middleware('auth')->group(function () {
             ->name('astrologers.favorite');
         Route::get('/favorites', [MarketplaceController::class, 'favorites'])->name('favorites');
 
+        // Wallet / payments (Phase 3 financial engine)
+        Route::get('/wallet', [WalletController::class, 'index'])->name('wallet.index');
+        Route::post('/wallet/recharge', [WalletController::class, 'recharge'])->middleware('throttle:60,1')->name('wallet.recharge');
+        Route::post('/wallet/payments/{uuid}/manual-proof', [WalletController::class, 'manualProof'])->name('wallet.manual-proof');
+        Route::post('/wallet/coins/redeem', [WalletController::class, 'redeemCoins'])->name('wallet.coins.redeem');
+        Route::get('/wallet/invoices/{number}', [WalletController::class, 'invoice'])->name('wallet.invoice');
+
         // Astrologer onboarding (any signed-in user may apply; the
         // astrologer role is granted on admin approval only).
         Route::prefix('astrologer')->name('astrologer.')->group(function () {
@@ -140,6 +153,9 @@ Route::middleware('auth')->group(function () {
             Route::get('/reviews', [AstrologerAreaController::class, 'reviews'])->name('reviews');
             Route::get('/notifications', [AstrologerAreaController::class, 'notifications'])->name('notifications');
             Route::post('/notifications/read', [AstrologerAreaController::class, 'markNotificationsRead'])->name('notifications.read');
+            Route::get('/earnings', [EarningsController::class, 'index'])->name('earnings');
+            Route::post('/earnings/payout-methods', [EarningsController::class, 'storePayoutMethod'])->name('earnings.payout-methods.store');
+            Route::post('/earnings/withdraw', [EarningsController::class, 'withdraw'])->name('earnings.withdraw');
         });
 
         // Permission-based admin area: staff roles holding
@@ -298,6 +314,25 @@ Route::middleware('auth')->group(function () {
                     ->middleware('permission:pricing.manage')->name('pricing-rules.update');
                 Route::delete('/pricing-rules/{pricingRule}', [AstrologerAdminController::class, 'destroyPricingRule'])
                     ->middleware('permission:pricing.manage')->name('pricing-rules.destroy');
+
+                // Finance (Phase 3): dashboard, withdrawals, refunds, config
+                Route::prefix('finance')->name('finance.')->group(function () {
+                    Route::get('/', [AdminFinanceController::class, 'index'])->middleware('permission:finance.view')->name('index');
+                    Route::get('/export/transactions', [AdminFinanceController::class, 'exportTransactions'])->middleware('permission:finance.reports.export')->name('export.transactions');
+                    Route::get('/export/withdrawals', [AdminFinanceController::class, 'exportWithdrawals'])->middleware('permission:finance.reports.export')->name('export.withdrawals');
+                    Route::post('/withdrawals/{uuid}/approve', [AdminFinanceController::class, 'approveWithdrawal'])->middleware('permission:finance.withdrawals.review')->name('withdrawals.approve');
+                    Route::post('/withdrawals/{uuid}/reject', [AdminFinanceController::class, 'rejectWithdrawal'])->middleware('permission:finance.withdrawals.review')->name('withdrawals.reject');
+                    Route::post('/withdrawals/{uuid}/mark-paid', [AdminFinanceController::class, 'markPaid'])->middleware('permission:finance.payouts.record')->name('withdrawals.mark-paid');
+                    Route::post('/payments/{uuid}/refund', [AdminFinanceController::class, 'refund'])->middleware('permission:finance.refund')->name('payments.refund');
+                    Route::post('/payments/{uuid}/verify-manual', [AdminFinanceController::class, 'verifyManual'])->middleware('permission:finance.payments.verify')->name('payments.verify-manual');
+                    Route::get('/payments/{uuid}/proof', [AdminFinanceController::class, 'manualProof'])->middleware('permission:finance.payments.verify')->name('payments.proof');
+                    Route::post('/adjust', [AdminFinanceController::class, 'adjust'])->middleware('permission:finance.adjust')->name('adjust');
+                    Route::post('/commission-rules', [AdminFinanceController::class, 'storeCommissionRule'])->middleware('permission:finance.commission.manage')->name('commission-rules.store');
+                    Route::delete('/commission-rules/{rule}', [AdminFinanceController::class, 'destroyCommissionRule'])->middleware('permission:finance.commission.manage')->name('commission-rules.destroy');
+                    Route::post('/packages', [AdminFinanceController::class, 'storePackage'])->middleware('permission:finance.packages.manage')->name('packages.store');
+                    Route::delete('/packages/{package}', [AdminFinanceController::class, 'destroyPackage'])->middleware('permission:finance.packages.manage')->name('packages.destroy');
+                    Route::post('/rates', [AdminFinanceController::class, 'storeRate'])->middleware('permission:finance.rates.manage')->name('rates.store');
+                });
 
                 // Admin's own profile (shared profile backend, admin chrome)
                 Route::prefix('profile')->name('profile.')->group(function () {

@@ -1,6 +1,6 @@
 # ASK ASTRO – Implementation Plan
 
-Status: Phase 2 Astrologer Marketplace complete and verified 2026-12-14 (docs/PHASE_2.md; Phase 1 Core docs/PHASE_1_CORE.md). Onboarding/KYC, admin verification, public marketplace, availability + pricing engines, slot reservations with immutable pricing snapshots, 48 permissions, API v1 parity. 130 Pest tests passing on SQLite and MySQL, production build OK. Next: Phase 3 (wallet/ledger/payments), pending gateway/video/AI provider decisions (see roadmap unresolved decisions).
+Status: Phase 3 Financial Engine complete and verified 2026-12-14 (docs/PHASE_3.md; Phase 2 docs/PHASE_2.md, Phase 1 Core docs/PHASE_1_CORE.md). Immutable double-entry ledger, wallets/coins/promo, reserve/capture/settle, commission engine, payment adapters eSewa/Khalti/FonePay/connectIPS/manual/Stripe (verification-first, merchant credentials pending), refunds/withdrawals/invoices/FX, admin finance + API parity, 58 permissions, 300 routes. 152 Pest tests passing on SQLite and MySQL, production build OK. Next: Phase 4 (consultations), pending video/live provider decision.
 
 ## Phase 0 findings
 - No existing ASK ASTRO repository, `composer.json`, `package.json`, or `artisan` file was found in this workspace.

@@ -28,6 +28,7 @@ const sections = [
     { key: 'astrologers', href: '/admin/astrologers', label: () => t('app.astrologer.admin_astrologers'), icon: Sparkles, permission: 'astrologers.view' },
     { key: 'specializations', href: '/admin/specializations', label: () => t('app.astrologer.admin_specializations'), icon: Sparkles, permission: 'specializations.manage' },
     { key: 'pricing-rules', href: '/admin/pricing-rules', label: () => t('app.astrologer.admin_pricing'), icon: Wallet, permission: 'pricing.manage' },
+    { key: 'finance', href: '/admin/finance', label: () => t('app.finance.admin_finance'), icon: Wallet, permission: 'finance.view' },
     { key: 'settings', href: '/admin/settings', label: () => t('app.admin.configuration'), icon: Settings, permission: 'settings.view' },
     { key: 'feature-flags', href: '/admin/feature-flags', label: () => t('app.admin.feature_flags'), icon: Flag, permission: 'feature-flags.view' },
     { key: 'notification-templates', href: '/admin/notification-templates', label: () => t('app.admin.notification_templates'), icon: BellRing, permission: 'notification-templates.view' },

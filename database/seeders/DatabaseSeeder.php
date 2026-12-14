@@ -22,6 +22,7 @@ class DatabaseSeeder extends Seeder
             FeatureFlagSeeder::class,
             NotificationTemplateSeeder::class,
             MarketplaceSeeder::class,
+            FinanceSeeder::class,
         ]);
     }
 }

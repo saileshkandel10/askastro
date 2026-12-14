@@ -98,7 +98,8 @@ Migrations only — never manual production table changes, never delete/reset pr
 - **Risks:** KYC/privacy handling of documents (encrypt at rest, restricted access, retention policy);
   fake profiles — verification workflow must be real; photo moderation.
 
-## Phase 3 — Wallet, Ledger & Payments
+## Phase 3 — Wallet, Ledger & Payments ✅ (done 2026-12-14, see docs/PHASE_3.md)
+- **Delivered:** immutable double-entry ledger + wallets (available/pending/reserved/promo/coins), reserve/capture/settle, commission engine, eSewa/Khalti/FonePay/connectIPS/manual/Stripe adapters (signature + status verification, no simulated success; merchant credentials pending per provider matrix in PHASE_3.md), refunds, withdrawals/payouts, invoices, FX rates, admin finance dashboard + CSV, reconciliation command/jobs, 152 Pest tests on SQLite+MySQL, concurrent-spend race script passed.
 - **Goal:** Money in, held, and accounted for — provably correct.
 - **In scope:** Customer wallet, recharge via chosen gateway(s) (eSewa/Khalti/FonePay),
   immutable double-entry-style ledger (integer paisa), transaction history + receipts,

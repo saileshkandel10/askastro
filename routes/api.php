@@ -2,7 +2,6 @@
 
 use App\Http\Controllers\Api\V1\AdminAstrologerController;
 use App\Http\Controllers\Api\V1\AdminAuditLogController;
-use App\Http\Controllers\Api\V1\AstrologerApiController;
 use App\Http\Controllers\Api\V1\AdminCountryController;
 use App\Http\Controllers\Api\V1\AdminCurrencyController;
 use App\Http\Controllers\Api\V1\AdminFeatureFlagController;
@@ -14,8 +13,11 @@ use App\Http\Controllers\Api\V1\AdminSettingsController;
 use App\Http\Controllers\Api\V1\AdminTranslationController;
 use App\Http\Controllers\Api\V1\AdminUserController;
 use App\Http\Controllers\Api\V1\AdminUserRoleController;
+use App\Http\Controllers\Api\V1\AstrologerApiController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\EmailVerificationController;
+use App\Http\Controllers\Api\V1\Finance\AdminFinanceApiController;
+use App\Http\Controllers\Api\V1\Finance\FinanceApiController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\OtpController;
 use App\Http\Controllers\Api\V1\PasswordController;
@@ -62,6 +64,9 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         ->middleware(['signed', 'throttle:verification'])
         ->name('auth.verification.verify');
 
+    // Signed payment webhooks (signature verified in controller; duplicates no-op).
+    Route::post('/payments/webhooks/{provider}', [FinanceApiController::class, 'webhook'])->name('payments.webhook');
+
     Route::middleware('auth:sanctum')->group(function () {
         Route::get('/auth/me', [AuthController::class, 'me'])->name('auth.me');
         Route::post('/auth/logout', [AuthController::class, 'logout'])->name('auth.logout');
@@ -107,6 +112,17 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
             Route::get('/notifications', [AstrologerApiController::class, 'notifications'])->name('notifications.index');
             Route::post('/notifications/read', [AstrologerApiController::class, 'markNotificationsRead'])->name('notifications.read');
 
+            // Wallet / payments / earnings (Phase 3)
+            Route::get('/wallet', [FinanceApiController::class, 'wallet'])->name('wallet.show');
+            Route::get('/wallet/transactions', [FinanceApiController::class, 'transactions'])->name('wallet.transactions');
+            Route::post('/wallet/recharge', [FinanceApiController::class, 'recharge'])->middleware('throttle:60,1')->name('wallet.recharge');
+            Route::get('/wallet/payments/{uuid}', [FinanceApiController::class, 'payment'])->name('wallet.payments.show');
+            Route::post('/wallet/payments/{uuid}/manual-proof', [FinanceApiController::class, 'manualProof'])->name('wallet.manual-proof');
+            Route::post('/wallet/coins/redeem', [FinanceApiController::class, 'redeemCoins'])->name('wallet.coins.redeem');
+            Route::get('/astrologer/earnings', [FinanceApiController::class, 'earnings'])->name('astrologer.earnings');
+            Route::post('/astrologer/earnings/payout-methods', [FinanceApiController::class, 'storePayoutMethod'])->name('astrologer.payout-methods.store');
+            Route::post('/astrologer/earnings/withdraw', [FinanceApiController::class, 'withdraw'])->name('astrologer.withdraw');
+
             // Permission-based admin area (staff with dashboard.admin.view
             // may enter; each route keeps its granular permission).
             Route::middleware('permission:dashboard.admin.view')
@@ -117,6 +133,25 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
                         ->middleware('permission:settings.update')->name('settings.update');
                     Route::post('/settings', [AdminSettingsController::class, 'update'])
                         ->middleware('permission:settings.update')->name('settings.update.post');
+                    Route::prefix('finance')->name('finance.')->group(function () {
+                        Route::get('/', [AdminFinanceApiController::class, 'dashboard'])->middleware('permission:finance.view')->name('index');
+                        Route::get('/transactions', [AdminFinanceApiController::class, 'transactions'])->middleware('permission:finance.view')->name('transactions');
+                        Route::get('/payments', [AdminFinanceApiController::class, 'payments'])->middleware('permission:finance.view')->name('payments');
+                        Route::post('/payments/{uuid}/refund', [AdminFinanceApiController::class, 'refund'])->middleware('permission:finance.refund')->name('payments.refund');
+                        Route::post('/payments/{uuid}/verify-manual', [AdminFinanceApiController::class, 'verifyManual'])->middleware('permission:finance.payments.verify')->name('payments.verify-manual');
+                        Route::get('/withdrawals', [AdminFinanceApiController::class, 'withdrawals'])->middleware('permission:finance.view')->name('withdrawals');
+                        Route::post('/withdrawals/{uuid}/approve', [AdminFinanceApiController::class, 'approveWithdrawal'])->middleware('permission:finance.withdrawals.review')->name('withdrawals.approve');
+                        Route::post('/withdrawals/{uuid}/reject', [AdminFinanceApiController::class, 'rejectWithdrawal'])->middleware('permission:finance.withdrawals.review')->name('withdrawals.reject');
+                        Route::post('/withdrawals/{uuid}/mark-paid', [AdminFinanceApiController::class, 'markPaid'])->middleware('permission:finance.payouts.record')->name('withdrawals.mark-paid');
+                        Route::post('/adjust', [AdminFinanceApiController::class, 'adjust'])->middleware('permission:finance.adjust')->name('adjust');
+                        Route::get('/commission-rules', [AdminFinanceApiController::class, 'commissionRules'])->middleware('permission:finance.view')->name('commission-rules.index');
+                        Route::post('/commission-rules', [AdminFinanceApiController::class, 'storeCommissionRule'])->middleware('permission:finance.commission.manage')->name('commission-rules.store');
+                        Route::get('/packages', [AdminFinanceApiController::class, 'packages'])->middleware('permission:finance.view')->name('packages.index');
+                        Route::post('/packages', [AdminFinanceApiController::class, 'storePackage'])->middleware('permission:finance.packages.manage')->name('packages.store');
+                        Route::get('/rates', [AdminFinanceApiController::class, 'rates'])->middleware('permission:finance.view')->name('rates.index');
+                        Route::post('/rates', [AdminFinanceApiController::class, 'storeRate'])->middleware('permission:finance.rates.manage')->name('rates.store');
+                    });
+
                     Route::put('/users/{user}/roles', [AdminUserRoleController::class, 'update'])
                         ->middleware('permission:roles.update')->name('users.roles.update');
 
