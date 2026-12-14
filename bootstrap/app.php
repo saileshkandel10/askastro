@@ -29,6 +29,11 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Behind Vercel/nginx TLS termination, trust X-Forwarded-* so asset
+        // and redirect URLs are generated as https. Set TRUSTED_PROXIES=*
+        // only when the app is reachable exclusively through that proxy.
+        $middleware->trustProxies(at: env('TRUSTED_PROXIES', '127.0.0.1'));
+
         $middleware->web(append: [
             SetLocale::class,
             HandleInertiaRequests::class,
