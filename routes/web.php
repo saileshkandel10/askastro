@@ -1,6 +1,13 @@
 <?php
 
 use App\Http\Controllers\Web\Admin\AstrologerAdminController;
+use App\Http\Controllers\Web\Admin\AstrologyAdminController;
+use App\Http\Controllers\Web\Admin\HoroscopeAdminController;
+use App\Http\Controllers\Web\Astrology\BirthProfileController;
+use App\Http\Controllers\Web\Astrology\HoroscopeController;
+use App\Http\Controllers\Web\Astrology\KundliController;
+use App\Http\Controllers\Web\Astrology\MatchmakingController;
+use App\Http\Controllers\Web\Astrology\PanchangController;
 use App\Http\Controllers\Web\Admin\AuditLogController;
 use App\Http\Controllers\Web\Admin\ConsultationController as AdminConsultationController;
 use App\Http\Controllers\Web\Admin\CountryController;
@@ -43,6 +50,12 @@ Route::get('/', HomeController::class)->name('home');
 // Public astrologer marketplace (approved + active + visible only).
 Route::get('/astrologers', [MarketplaceController::class, 'index'])->name('astrologers.index');
 Route::get('/astrologers/{slug}', [MarketplaceController::class, 'show'])->name('astrologers.show');
+
+// Phase 5 public astrology: calculated panchang/muhurat + editorial horoscope.
+Route::get('/panchang', [PanchangController::class, 'index'])->name('panchang.index');
+Route::get('/muhurat', [PanchangController::class, 'index'])->name('muhurat.index');
+Route::get('/horoscope', [HoroscopeController::class, 'index'])->name('horoscope.index');
+Route::get('/horoscope/{period}/{sign}', [HoroscopeController::class, 'show'])->name('horoscope.show');
 
 // Payment provider browser return: signature + status lookup decide credit.
 Route::get('/payments/return/{provider}', [WalletController::class, 'paymentReturn'])->name('payments.return');
@@ -160,6 +173,24 @@ Route::middleware('auth')->group(function () {
         Route::post('/wallet/payments/{uuid}/manual-proof', [WalletController::class, 'manualProof'])->name('wallet.manual-proof');
         Route::post('/wallet/coins/redeem', [WalletController::class, 'redeemCoins'])->name('wallet.coins.redeem');
         Route::get('/wallet/invoices/{number}', [WalletController::class, 'invoice'])->name('wallet.invoice');
+
+        // Vedic astrology (Phase 5): birth profiles, kundli, matchmaking.
+        Route::middleware('permission:astrology.use')->group(function () {
+            Route::get('/birth-profiles', [BirthProfileController::class, 'index'])->name('birth-profiles.index');
+            Route::post('/birth-profiles', [BirthProfileController::class, 'store'])->name('birth-profiles.store');
+            Route::put('/birth-profiles/{birthProfile}', [BirthProfileController::class, 'update'])->name('birth-profiles.update');
+            Route::delete('/birth-profiles/{birthProfile}', [BirthProfileController::class, 'destroy'])->name('birth-profiles.destroy');
+
+            Route::get('/kundli', [KundliController::class, 'index'])->name('kundli.index');
+            Route::post('/kundli', [KundliController::class, 'store'])->middleware('throttle:30,1')->name('kundli.store');
+            Route::get('/kundli/{uuid}', [KundliController::class, 'show'])->name('kundli.show');
+            Route::get('/kundli/{uuid}/pdf', [KundliController::class, 'pdf'])->name('kundli.pdf');
+
+            Route::get('/matchmaking', [MatchmakingController::class, 'index'])->name('matchmaking.index');
+            Route::post('/matchmaking', [MatchmakingController::class, 'store'])->middleware('throttle:30,1')->name('matchmaking.store');
+            Route::get('/matchmaking/{uuid}', [MatchmakingController::class, 'show'])->name('matchmaking.show');
+            Route::get('/matchmaking/{uuid}/pdf', [MatchmakingController::class, 'pdf'])->name('matchmaking.pdf');
+        });
 
         // Astrologer onboarding (any signed-in user may apply; the
         // astrologer role is granted on admin approval only).
@@ -380,6 +411,20 @@ Route::middleware('auth')->group(function () {
                     Route::post('/{uuid}/adjust', [AdminConsultationController::class, 'adjust'])
                         ->middleware('permission:consultations.adjust')->name('adjust');
                 });
+
+                // Astrology engine admin (Phase 5)
+                Route::get('/astrology', [AstrologyAdminController::class, 'index'])
+                    ->middleware('permission:astrology.admin.view')->name('astrology.index');
+                Route::put('/astrology/settings', [AstrologyAdminController::class, 'updateSettings'])
+                    ->middleware('permission:astrology.admin.update')->name('astrology.settings.update');
+                Route::get('/horoscope', [HoroscopeAdminController::class, 'index'])
+                    ->middleware('permission:horoscope.view')->name('horoscope.index');
+                Route::post('/horoscope', [HoroscopeAdminController::class, 'store'])
+                    ->middleware('permission:horoscope.create')->name('horoscope.store');
+                Route::put('/horoscope/{horoscope}', [HoroscopeAdminController::class, 'update'])
+                    ->middleware('permission:horoscope.update')->name('horoscope.update');
+                Route::delete('/horoscope/{horoscope}', [HoroscopeAdminController::class, 'destroy'])
+                    ->middleware('permission:horoscope.delete')->name('horoscope.destroy');
 
                 // Admin's own profile (shared profile backend, admin chrome)
                 Route::prefix('profile')->name('profile.')->group(function () {

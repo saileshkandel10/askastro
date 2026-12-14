@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue';
-import { Heart, LayoutDashboard, MapPin, MessageCircle, MonitorSmartphone, MoonStar, ShieldCheck, Sparkles, UserRound, Wallet } from 'lucide-vue-next';
+import { CalendarDays, Heart, HeartHandshake, LayoutDashboard, MapPin, MessageCircle, MonitorSmartphone, MoonStar, ShieldCheck, Sparkles, SunMoon, UserRound, Wallet } from 'lucide-vue-next';
 import { useI18n } from 'vue-i18n';
 import DashboardShell from '@/Components/DashboardShell.vue';
 import { usePermissions } from '@/composables/permissions';
@@ -16,6 +16,9 @@ const navItems = computed(() => {
         { href: '/consultations', label: t('app.consultation.title'), icon: MessageCircle, active: props.active === 'consultations' },
         { href: '/wallet', label: t('app.finance.wallet'), icon: Wallet, active: props.active === 'wallet' },
         { href: '/favorites', label: t('app.astrologer.favorites_title'), icon: Heart, active: props.active === 'favorites' },
+        { href: '/kundli', label: t('app.astrology.kundli'), icon: SunMoon, active: props.active === 'astrology' },
+        { href: '/matchmaking', label: t('app.astrology.matchmaking_title'), icon: HeartHandshake, active: props.active === 'matchmaking' },
+        { href: '/birth-profiles', label: t('app.astrology.birth_profiles'), icon: CalendarDays, active: props.active === 'birth-profiles' },
         { href: '/astrologer/apply', label: t('app.astrologer.become'), icon: MoonStar, active: props.active === 'apply' },
         { href: '/profile', label: t('app.nav.profile'), icon: UserRound, active: props.active === 'profile' },
         { href: '/profile/addresses', label: t('app.nav.addresses'), icon: MapPin, active: props.active === 'addresses' },

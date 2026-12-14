@@ -84,13 +84,14 @@ class RolePermissionSeeder extends Seeder
             'notification-templates.view', 'notification-templates.create',
             'notification-templates.update', 'notification-templates.delete',
             'translations.view', 'translations.update', 'locales.view',
+            'horoscope.view', 'horoscope.create', 'horoscope.update', 'horoscope.delete',
             'profile.view', 'profile.update',
         ],
-        'astrologer' => ['dashboard.view', 'profile.view', 'profile.update'],
-        'puja_provider' => ['dashboard.view', 'profile.view', 'profile.update'],
-        'shop_vendor' => ['dashboard.view', 'profile.view', 'profile.update'],
-        'instructor' => ['dashboard.view', 'profile.view', 'profile.update'],
-        'customer' => ['profile.view', 'profile.update'],
+        'astrologer' => ['dashboard.view', 'profile.view', 'profile.update', 'astrology.use'],
+        'puja_provider' => ['dashboard.view', 'profile.view', 'profile.update', 'astrology.use'],
+        'shop_vendor' => ['dashboard.view', 'profile.view', 'profile.update', 'astrology.use'],
+        'instructor' => ['dashboard.view', 'profile.view', 'profile.update', 'astrology.use'],
+        'customer' => ['profile.view', 'profile.update', 'astrology.use'],
     ];
 
     public function run(): void

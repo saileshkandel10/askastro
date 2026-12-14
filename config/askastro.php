@@ -114,6 +114,13 @@ return [
         'consultations.adjust' => ['consultations', 'Adjust consultation billing / refunds'],
         'profile.view' => ['profile', 'View own profile'],
         'profile.update' => ['profile', 'Update own profile'],
+        'astrology.use' => ['astrology', 'Use kundli, matchmaking, panchang and birth profiles'],
+        'astrology.admin.view' => ['astrology', 'View astrology provider settings, usage and logs'],
+        'astrology.admin.update' => ['astrology', 'Update astrology provider settings and report pricing'],
+        'horoscope.view' => ['astrology', 'View editorial horoscope content (admin)'],
+        'horoscope.create' => ['astrology', 'Create editorial horoscope content'],
+        'horoscope.update' => ['astrology', 'Update editorial horoscope content'],
+        'horoscope.delete' => ['astrology', 'Delete editorial horoscope content'],
     ],
 
     /*
@@ -175,6 +182,15 @@ return [
         'consultation.agora_token_ttl_seconds' => 3600,
         'consultation.chat_attachments_max_kb' => 5120,
         'consultation.scheduled_start_window_minutes' => 15,
+        'astrology.provider' => 'builtin',
+        'astrology.ayanamsa' => 'lahiri',
+        'astrology.chart_style' => 'north',
+        'astrology.cache_ttl_minutes' => 1440,
+        'astrology.fallback_to_builtin' => false,
+        'astrology.kundli_price_paisa' => 0,
+        'astrology.matchmaking_price_paisa' => 0,
+        'astrology.report_template' => 'standard',
+        'astrology.vedicastroapi_base_url' => 'https://api.vedicastroapi.com/v3-json',
     ],
 
     /* Version recorded with terms/privacy consent rows. */

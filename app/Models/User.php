@@ -224,6 +224,16 @@ class User extends Authenticatable implements MustVerifyEmail
             : null;
     }
 
+    public function birthProfiles(): HasMany
+    {
+        return $this->hasMany(\App\Modules\Astrology\Models\BirthProfile::class);
+    }
+
+    public function astrologyReports(): HasMany
+    {
+        return $this->hasMany(\App\Modules\Astrology\Models\AstrologyReport::class);
+    }
+
     public function roleSlugs(): array
     {
         if ($this->relationLoaded('roles')) {

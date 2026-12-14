@@ -14,6 +14,8 @@ use App\Http\Controllers\Api\V1\AdminTranslationController;
 use App\Http\Controllers\Api\V1\AdminUserController;
 use App\Http\Controllers\Api\V1\AdminUserRoleController;
 use App\Http\Controllers\Api\V1\AstrologerApiController;
+use App\Http\Controllers\Api\V1\Astrology\AdminAstrologyApiController;
+use App\Http\Controllers\Api\V1\Astrology\AstrologyApiController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\Consultations\AdminConsultationApiController;
 use App\Http\Controllers\Api\V1\Consultations\AgoraWebhookController;
@@ -43,6 +45,11 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
     Route::get('/astrologers/{slug}', [AstrologerApiController::class, 'show'])->name('astrologers.show');
     Route::get('/astrologers/{slug}/slots', [AstrologerApiController::class, 'slots'])->name('astrologers.slots');
     Route::get('/specializations', [AstrologerApiController::class, 'specializations'])->name('specializations.index');
+
+    // Phase 5 public astrology: calculated panchang/muhurat + editorial horoscope.
+    Route::get('/panchang', [AstrologyApiController::class, 'panchang'])->name('panchang');
+    Route::get('/muhurat', [AstrologyApiController::class, 'muhurat'])->name('muhurat');
+    Route::get('/horoscope/{period}/{sign}', [AstrologyApiController::class, 'horoscope'])->name('horoscope.show');
 
     Route::middleware('throttle:auth')->group(function () {
         Route::post('/auth/register', [AuthController::class, 'register'])->name('auth.register');
@@ -155,6 +162,20 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
             });
             Route::get('/astrologer/consultations', [ConsultationApiController::class, 'astrologerIndex'])
                 ->name('astrologer.consultations.index');
+
+            // Vedic astrology (Phase 5): birth profiles, kundli, matchmaking.
+            Route::middleware('permission:astrology.use')->group(function () {
+                Route::get('/birth-profiles', [AstrologyApiController::class, 'birthProfiles'])->name('birth-profiles.index');
+                Route::post('/birth-profiles', [AstrologyApiController::class, 'storeBirthProfile'])->name('birth-profiles.store');
+                Route::put('/birth-profiles/{birthProfile}', [AstrologyApiController::class, 'updateBirthProfile'])->name('birth-profiles.update');
+                Route::delete('/birth-profiles/{birthProfile}', [AstrologyApiController::class, 'destroyBirthProfile'])->name('birth-profiles.destroy');
+                Route::post('/kundli', [AstrologyApiController::class, 'storeKundli'])->middleware('throttle:30,1')->name('kundli.store');
+                Route::get('/kundli/{uuid}', [AstrologyApiController::class, 'showKundli'])->name('kundli.show');
+                Route::get('/kundli/{uuid}/pdf', [AstrologyApiController::class, 'kundliPdf'])->name('kundli.pdf');
+                Route::post('/matchmaking', [AstrologyApiController::class, 'storeMatchmaking'])->middleware('throttle:30,1')->name('matchmaking.store');
+                Route::get('/matchmaking/{uuid}', [AstrologyApiController::class, 'showMatchmaking'])->name('matchmaking.show');
+                Route::get('/matchmaking/{uuid}/pdf', [AstrologyApiController::class, 'matchmakingPdf'])->name('matchmaking.pdf');
+            });
 
             // Permission-based admin area (staff with dashboard.admin.view
             // may enter; each route keeps its granular permission).
@@ -305,6 +326,22 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
                         ->middleware('permission:translations.update')->name('translations.update');
                     Route::delete('/translations', [AdminTranslationController::class, 'destroy'])
                         ->middleware('permission:translations.update')->name('translations.destroy');
+
+                    // Astrology engine admin (Phase 5)
+                    Route::get('/astrology/settings', [AdminAstrologyApiController::class, 'settings'])
+                        ->middleware('permission:astrology.admin.view')->name('astrology.settings');
+                    Route::put('/astrology/settings', [AdminAstrologyApiController::class, 'updateSettings'])
+                        ->middleware('permission:astrology.admin.update')->name('astrology.settings.update');
+                    Route::get('/astrology/logs', [AdminAstrologyApiController::class, 'logs'])
+                        ->middleware('permission:astrology.admin.view')->name('astrology.logs');
+                    Route::get('/horoscope', [AdminAstrologyApiController::class, 'horoscopeIndex'])
+                        ->middleware('permission:horoscope.view')->name('horoscope.index');
+                    Route::post('/horoscope', [AdminAstrologyApiController::class, 'horoscopeStore'])
+                        ->middleware('permission:horoscope.create')->name('horoscope.store');
+                    Route::put('/horoscope/{horoscope}', [AdminAstrologyApiController::class, 'horoscopeUpdate'])
+                        ->middleware('permission:horoscope.update')->name('horoscope.update');
+                    Route::delete('/horoscope/{horoscope}', [AdminAstrologyApiController::class, 'horoscopeDestroy'])
+                        ->middleware('permission:horoscope.delete')->name('horoscope.destroy');
 
                     // Consultations admin (Phase 4)
                     Route::prefix('consultations')->name('consultations.')->group(function () {

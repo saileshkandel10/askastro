@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import {
     Activity, BellRing, Coins, Flag, Globe, KeyRound, Languages, LayoutDashboard,
-    MessageCircle, Scale, ScrollText, Settings, ShieldCheck, Sparkles, UserCog, Users, Wallet,
+    MessageCircle, Scale, ScrollText, Settings, ShieldCheck, Sparkles, SunMoon, UserCog, Users, Wallet,
 } from 'lucide-vue-next';
 import { useI18n } from 'vue-i18n';
 import DashboardShell from '@/Components/DashboardShell.vue';
@@ -31,6 +31,8 @@ const sections = [
     { key: 'finance', href: '/admin/finance', label: () => t('app.finance.admin_finance'), icon: Wallet, permission: 'finance.view' },
     { key: 'consultations', href: '/admin/consultations', label: () => t('app.consultation.admin_title'), icon: MessageCircle, anyPermission: ['consultations.view', 'consultations.manage'] },
     { key: 'consultation-disputes', href: '/admin/consultations/disputes', label: () => t('app.consultation.disputes_title'), icon: Scale, anyPermission: ['consultations.view', 'consultations.manage'] },
+    { key: 'astrology', href: '/admin/astrology', label: () => t('app.astrology.title'), icon: SunMoon, permission: 'astrology.admin.view' },
+    { key: 'horoscope', href: '/admin/horoscope', label: () => t('app.astrology.horoscope_title'), icon: Sparkles, permission: 'horoscope.view' },
     { key: 'settings', href: '/admin/settings', label: () => t('app.admin.configuration'), icon: Settings, permission: 'settings.view' },
     { key: 'feature-flags', href: '/admin/feature-flags', label: () => t('app.admin.feature_flags'), icon: Flag, permission: 'feature-flags.view' },
     { key: 'notification-templates', href: '/admin/notification-templates', label: () => t('app.admin.notification_templates'), icon: BellRing, permission: 'notification-templates.view' },

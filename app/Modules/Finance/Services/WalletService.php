@@ -177,6 +177,49 @@ class WalletService
     }
 
     /**
+     * Debit a customer wallet for a platform service (e.g. a paid
+     * astrology report, Phase 5). Promo is consumed first when
+     * finance.promo_first is on; the full amount is credited to the
+     * service-revenue account. Server-side price only, idempotent.
+     */
+    public function debitForService(
+        User $user,
+        int $amountPaisa,
+        string $idempotencyKey,
+        string $service,
+        ?string $referenceType = null,
+        ?int $referenceId = null,
+        string $revenueAccount = '4020',
+    ): JournalEntry {
+        $this->assertPositive($amountPaisa);
+        $wallet = $this->customerWallet($user);
+
+        return DB::transaction(function () use ($wallet, $amountPaisa, $idempotencyKey, $service, $referenceType, $referenceId, $revenueAccount) {
+            $locked = Wallet::query()->whereKey($wallet->id)->lockForUpdate()->first();
+            $promoFirst = (bool) $this->settings->get('finance.promo_first', true);
+            $promoPart = $promoFirst ? min($locked->promo_paisa, $amountPaisa) : 0;
+            $availablePart = $amountPaisa - $promoPart;
+            if ($locked->available_paisa < $availablePart) {
+                throw new InsufficientFundsException('available');
+            }
+
+            $lines = [];
+            if ($availablePart > 0) {
+                $lines[] = ['account' => $this->liabilityAccount($locked), 'wallet' => $locked, 'bucket' => 'available', 'debit' => $availablePart, 'memo' => $service];
+            }
+            if ($promoPart > 0) {
+                $lines[] = ['account' => '2020', 'wallet' => $locked, 'bucket' => 'promo', 'debit' => $promoPart, 'memo' => $service];
+            }
+            $lines[] = ['account' => $revenueAccount, 'credit' => $amountPaisa, 'memo' => $service];
+
+            return $this->ledger->post($lines, $idempotencyKey, $locked->currency, [
+                'type' => 'service_debit', 'description' => $service,
+                'reference_type' => $referenceType, 'reference_id' => $referenceId,
+            ]);
+        });
+    }
+
+    /**
      * Reserve funds for a consultation/booking. Promo is consumed first
      * when finance.promo_first is on. Returns the hold with breakdown.
      */

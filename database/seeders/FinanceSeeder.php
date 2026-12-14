@@ -29,6 +29,7 @@ class FinanceSeeder extends Seeder
         ['2040', 'Coin liability', 'liability', 'credit'],
         ['2100', 'Refunds payable', 'liability', 'credit'],
         ['4000', 'Platform commission revenue', 'revenue', 'credit'],
+        ['4020', 'Platform service revenue (reports)', 'revenue', 'credit'],
         ['5000', 'Promotional expense', 'expense', 'debit'],
         ['5010', 'Payment provider fees', 'expense', 'debit'],
         ['5030', 'Wallet adjustment expense', 'expense', 'debit'],
