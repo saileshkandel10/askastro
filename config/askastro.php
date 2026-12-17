@@ -133,6 +133,16 @@ return [
         'stories.create' => ['stories', 'Create astrologer stories'],
         'stories.moderate' => ['stories', 'Moderate astrologer stories'],
         'stories.admin.view' => ['stories', 'View stories admin and Phase 6 reports'],
+        'puja.book' => ['puja', 'Book e-Puja services'],
+        'puja.provider.operate' => ['puja', 'Operate as an approved puja provider'],
+        'puja.catalog.manage' => ['puja', 'Manage e-Puja catalog'],
+        'puja.providers.view' => ['puja', 'View puja provider applications and KYC'],
+        'puja.providers.review' => ['puja', 'Review puja provider applications'],
+        'puja.bookings.view' => ['puja', 'View e-Puja bookings'],
+        'puja.bookings.manage' => ['puja', 'Assign and manage e-Puja bookings'],
+        'puja.refunds.manage' => ['puja', 'Issue e-Puja refunds'],
+        'puja.disputes.resolve' => ['puja', 'Resolve e-Puja disputes'],
+        'puja.reports.view' => ['puja', 'View e-Puja reports'],
     ],
 
     /*
@@ -216,6 +226,16 @@ return [
         'ai.subscription_enabled' => true,
         'ai.cost_per_1k_tokens_paisa' => 0,
         'gifts.commission_percent' => 20,
+        'puja.enabled' => true,
+        'puja.auto_assign' => false,
+        'puja.booking_lead_hours' => 12,
+        'puja.max_advance_days' => 90,
+        'puja.cancel_full_refund_hours' => 72,
+        'puja.cancel_partial_refund_hours' => 24,
+        'puja.cancel_partial_refund_percent' => 50,
+        'puja.dispute_window_hours' => 72,
+        'puja.terms_version' => '1.0',
+        'puja.terms_text' => '',
     ],
 
     /* Version recorded with terms/privacy consent rows. */

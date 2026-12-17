@@ -1,7 +1,7 @@
 # ASK ASTRO — Agent Notes
 
 Read `docs/MASTER_INSTRUCTIONS.md` and `docs/IMPLEMENTATION_PLAN.md` before any phase work.
-Phase 6 status/AI+live credentials/run commands: `docs/PHASE_6.md`.
+Phase 7 status/e-Puja rules/run commands: `docs/PHASE_7.md`. Phase 6 status/AI+live credentials/run commands: `docs/PHASE_6.md`.
 Phase 5 status/provider decision/accuracy/run commands: `docs/PHASE_5.md`
 (provider evaluation: `docs/astrology/provider-evaluation.md`). Phase 4
 status/billing rules/Agora setup/run commands: `docs/PHASE_4.md` (Phase 3:
@@ -22,7 +22,7 @@ panel — keep it that way for new modules (shared services/requests, envelope, 
 - Fixed stack: Laravel 13, PHP 8.3+, Vue 3 + Inertia, Tailwind, MySQL 8, Redis, Sanctum,
   Reverb, Horizon, PWA, Pest, versioned REST API (`/api/v1`), Lucide icons. No Filament.
 - Modular monolith: domain code in `app/Modules/{Identity,Settings,Audit,Admin,Platform,
-  Notifications,Localization,Astrologers,Finance,Consultations,Astrology,Ai,Live,Stories}` with services; controllers stay thin.
+  Notifications,Localization,Astrologers,Finance,Consultations,Astrology,Ai,Live,Stories,Puja}` with services; controllers stay thin.
   Consultation lifecycle/billing are server-controlled (`ConsultationService`/
   `ConsultationBillingService`); Agora certificate server-side only, short-lived tokens.
   Astrology calculations stay server-side behind `AstrologyProviderInterface`; the
@@ -37,6 +37,12 @@ panel — keep it that way for new modules (shared services/requests, envelope, 
   tokens server-issued, video honestly unavailable without credentials while
   chat/gifts/viewer-count work; gift prices/commission are DB/settings-only and
   settle through the ledger. Stories are moderation-gated, expiry from approval.
+  e-Puja (`app/Modules/Puja`): catalog is admin-created only (seeded category
+  names, no fake services); provider role on approval only, KYC private disk,
+  payout details encrypted/masked; booking price/policy/commission/provider
+  snapshots, wallet hold at payment -> capture on customer confirm/auto-confirm
+  after dispute window, tiered cancellation release/capture, post-capture
+  refund clawback via Finance; provider double-booking prevented under lock.
   Reference-data
   definitions shared web+API: `app/Modules/Admin/ReferenceDataDefinitions.php`;
   admin mutations go through `AdminManagementService` (audited).

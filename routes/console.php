@@ -39,3 +39,8 @@ use App\Modules\Stories\Services\StoryService;
 // Phase 6 stories: prune expired story media (public scope already hides them).
 Schedule::call(fn () => app(StoryService::class)->pruneExpired())
     ->name('stories-prune-expired')->hourly()->withoutOverlapping();
+
+use App\Modules\Puja\Jobs\PujaAutoConfirmJob;
+
+// Phase 7 e-Puja: auto-confirm completed bookings after the dispute window.
+Schedule::job(new PujaAutoConfirmJob)->hourly()->withoutOverlapping();

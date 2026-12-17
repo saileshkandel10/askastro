@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\Phase6ReportsController;
 use App\Http\Controllers\Api\V1\AdminAstrologerController;
 use App\Http\Controllers\Api\V1\AdminAuditLogController;
 use App\Http\Controllers\Api\V1\AdminCountryController;
@@ -13,6 +14,8 @@ use App\Http\Controllers\Api\V1\AdminSettingsController;
 use App\Http\Controllers\Api\V1\AdminTranslationController;
 use App\Http\Controllers\Api\V1\AdminUserController;
 use App\Http\Controllers\Api\V1\AdminUserRoleController;
+use App\Http\Controllers\Api\V1\Ai\AdminAiApiController;
+use App\Http\Controllers\Api\V1\Ai\AiApiController;
 use App\Http\Controllers\Api\V1\AstrologerApiController;
 use App\Http\Controllers\Api\V1\Astrology\AdminAstrologyApiController;
 use App\Http\Controllers\Api\V1\Astrology\AstrologyApiController;
@@ -24,19 +27,18 @@ use App\Http\Controllers\Api\V1\EmailVerificationController;
 use App\Http\Controllers\Api\V1\Finance\AdminFinanceApiController;
 use App\Http\Controllers\Api\V1\Finance\FinanceApiController;
 use App\Http\Controllers\Api\V1\HealthController;
-use App\Http\Controllers\Api\V1\OtpController;
-use App\Http\Controllers\Api\V1\PasswordController;
-use App\Http\Controllers\Api\V1\ProfileController;
-use App\Http\Controllers\Api\V1\Ai\AdminAiApiController;
-use App\Http\Controllers\Api\V1\Ai\AiApiController;
 use App\Http\Controllers\Api\V1\Live\AdminGiftApiController;
 use App\Http\Controllers\Api\V1\Live\AdminLiveApiController;
 use App\Http\Controllers\Api\V1\Live\GiftApiController;
 use App\Http\Controllers\Api\V1\Live\LiveApiController;
 use App\Http\Controllers\Api\V1\Live\ReplayWebhookController;
+use App\Http\Controllers\Api\V1\OtpController;
+use App\Http\Controllers\Api\V1\PasswordController;
+use App\Http\Controllers\Api\V1\ProfileController;
+use App\Http\Controllers\Api\V1\Puja\AdminPujaApiController;
+use App\Http\Controllers\Api\V1\Puja\PujaApiController;
 use App\Http\Controllers\Api\V1\Stories\AdminStoryApiController;
 use App\Http\Controllers\Api\V1\Stories\StoryApiController;
-use App\Http\Controllers\Admin\Phase6ReportsController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -81,6 +83,10 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
     Route::post('/stories/{story}/view', [StoryApiController::class, 'view'])
         ->middleware('throttle:120,1')->name('stories.view');
 
+    // Phase 7 e-Puja public catalog.
+    Route::get('/puja/categories', [PujaApiController::class, 'categories'])->name('puja.categories');
+    Route::get('/puja/services', [PujaApiController::class, 'services'])->name('puja.services');
+    Route::get('/puja/services/{slug}', [PujaApiController::class, 'service'])->name('puja.services.show');
 
     Route::middleware('throttle:auth')->group(function () {
         Route::post('/auth/register', [AuthController::class, 'register'])->name('auth.register');
@@ -247,6 +253,31 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
                 ->middleware(['permission:stories.create', 'throttle:30,1'])->name('stories.store');
             Route::delete('/stories/{story}', [StoryApiController::class, 'destroy'])
                 ->middleware('permission:stories.create')->name('stories.destroy');
+
+            // Phase 7 e-Puja bookings + provider area.
+            Route::middleware('permission:puja.book')->prefix('puja/bookings')->name('puja.bookings.')->group(function () {
+                Route::get('/', [PujaApiController::class, 'myBookings'])->name('index');
+                Route::post('/', [PujaApiController::class, 'storeBooking'])->middleware('throttle:30,1')->name('store');
+                Route::get('/{uuid}', [PujaApiController::class, 'showBooking'])->name('show');
+                Route::post('/{uuid}/pay', [PujaApiController::class, 'payBooking'])->middleware('throttle:30,1')->name('pay');
+                Route::post('/{uuid}/cancel', [PujaApiController::class, 'cancelBooking'])->name('cancel');
+                Route::post('/{uuid}/confirm', [PujaApiController::class, 'confirmBooking'])->name('confirm');
+                Route::post('/{uuid}/dispute', [PujaApiController::class, 'disputeBooking'])->name('dispute');
+            });
+            Route::prefix('puja/provider')->name('puja.provider.')->group(function () {
+                Route::get('/application', [PujaApiController::class, 'application'])->name('application');
+                Route::put('/application', [PujaApiController::class, 'updateApplication'])->name('application.update');
+                Route::post('/application/submit', [PujaApiController::class, 'submitApplication'])->name('application.submit');
+                Route::post('/application/documents', [PujaApiController::class, 'storeDocument'])->name('documents.store');
+                Route::delete('/application/documents/{document}', [PujaApiController::class, 'destroyDocument'])->whereNumber('document')->name('documents.destroy');
+                Route::get('/dashboard', [PujaApiController::class, 'providerDashboard'])->middleware('permission:puja.provider.operate')->name('dashboard');
+                Route::put('/availability', [PujaApiController::class, 'updateAvailability'])->middleware('permission:puja.provider.operate')->name('availability.update');
+                Route::post('/bookings/{uuid}/accept', [PujaApiController::class, 'acceptBooking'])->middleware('permission:puja.provider.operate')->name('bookings.accept');
+                Route::post('/bookings/{uuid}/decline', [PujaApiController::class, 'declineBooking'])->middleware('permission:puja.provider.operate')->name('bookings.decline');
+                Route::post('/bookings/{uuid}/start', [PujaApiController::class, 'startBooking'])->middleware('permission:puja.provider.operate')->name('bookings.start');
+                Route::post('/bookings/{uuid}/evidence', [PujaApiController::class, 'storeEvidence'])->middleware('permission:puja.provider.operate')->name('bookings.evidence');
+                Route::post('/bookings/{uuid}/complete', [PujaApiController::class, 'completeBooking'])->middleware('permission:puja.provider.operate')->name('bookings.complete');
+            });
 
             Route::get('/admin/reports/phase6', [Phase6ReportsController::class, 'index'])->name('admin.reports.phase6');
 
@@ -453,6 +484,56 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
                         ->middleware('permission:stories.moderate')->name('stories.reject');
                     Route::post('/stories/{story}/remove', [AdminStoryApiController::class, 'remove'])
                         ->middleware('permission:stories.moderate')->name('stories.remove');
+
+                    // Phase 7 e-Puja admin.
+                    Route::prefix('puja')->name('puja.')->group(function () {
+                        Route::get('/reports', [AdminPujaApiController::class, 'reports'])
+                            ->middleware('permission:puja.reports.view')->name('reports');
+                        Route::get('/bookings', [AdminPujaApiController::class, 'bookings'])
+                            ->middleware('permission:puja.bookings.view')->name('bookings');
+                        Route::get('/catalog', [AdminPujaApiController::class, 'catalog'])
+                            ->middleware('permission:puja.catalog.manage')->name('catalog');
+                        Route::post('/categories', [AdminPujaApiController::class, 'storeCategory'])
+                            ->middleware('permission:puja.catalog.manage')->name('categories.store');
+                        Route::put('/categories/{category}', [AdminPujaApiController::class, 'updateCategory'])->whereNumber('category')
+                            ->middleware('permission:puja.catalog.manage')->name('categories.update');
+                        Route::delete('/categories/{category}', [AdminPujaApiController::class, 'destroyCategory'])->whereNumber('category')
+                            ->middleware('permission:puja.catalog.manage')->name('categories.destroy');
+                        Route::post('/services', [AdminPujaApiController::class, 'storeService'])
+                            ->middleware('permission:puja.catalog.manage')->name('services.store');
+                        Route::put('/services/{service}', [AdminPujaApiController::class, 'updateService'])->whereNumber('service')
+                            ->middleware('permission:puja.catalog.manage')->name('services.update');
+                        Route::delete('/services/{service}', [AdminPujaApiController::class, 'destroyService'])->whereNumber('service')
+                            ->middleware('permission:puja.catalog.manage')->name('services.destroy');
+                        Route::post('/services/{service}/packages', [AdminPujaApiController::class, 'storePackage'])->whereNumber('service')
+                            ->middleware('permission:puja.catalog.manage')->name('packages.store');
+                        Route::put('/packages/{package}', [AdminPujaApiController::class, 'updatePackage'])->whereNumber('package')
+                            ->middleware('permission:puja.catalog.manage')->name('packages.update');
+                        Route::delete('/packages/{package}', [AdminPujaApiController::class, 'destroyPackage'])->whereNumber('package')
+                            ->middleware('permission:puja.catalog.manage')->name('packages.destroy');
+                        Route::post('/services/{service}/addons', [AdminPujaApiController::class, 'storeAddon'])->whereNumber('service')
+                            ->middleware('permission:puja.catalog.manage')->name('addons.store');
+                        Route::put('/addons/{addon}', [AdminPujaApiController::class, 'updateAddon'])->whereNumber('addon')
+                            ->middleware('permission:puja.catalog.manage')->name('addons.update');
+                        Route::delete('/addons/{addon}', [AdminPujaApiController::class, 'destroyAddon'])->whereNumber('addon')
+                            ->middleware('permission:puja.catalog.manage')->name('addons.destroy');
+                        Route::get('/providers', [AdminPujaApiController::class, 'providers'])
+                            ->middleware('permission:puja.providers.view')->name('providers');
+                        Route::post('/providers/{provider}/review', [AdminPujaApiController::class, 'reviewProvider'])->whereNumber('provider')
+                            ->middleware('permission:puja.providers.review')->name('providers.review');
+                        Route::post('/bookings/{uuid}/assign', [AdminPujaApiController::class, 'assign'])
+                            ->middleware('permission:puja.bookings.manage')->name('bookings.assign');
+                        Route::post('/bookings/{uuid}/auto-assign', [AdminPujaApiController::class, 'autoAssign'])
+                            ->middleware('permission:puja.bookings.manage')->name('bookings.auto-assign');
+                        Route::post('/bookings/{uuid}/start', [AdminPujaApiController::class, 'start'])
+                            ->middleware('permission:puja.bookings.manage')->name('bookings.start');
+                        Route::post('/bookings/{uuid}/cancel', [AdminPujaApiController::class, 'cancel'])
+                            ->middleware('permission:puja.bookings.manage')->name('bookings.cancel');
+                        Route::post('/bookings/{uuid}/refund', [AdminPujaApiController::class, 'refund'])
+                            ->middleware('permission:puja.refunds.manage')->name('bookings.refund');
+                        Route::post('/bookings/{uuid}/resolve-dispute', [AdminPujaApiController::class, 'resolveDispute'])
+                            ->middleware('permission:puja.disputes.resolve')->name('bookings.resolve-dispute');
+                    });
 
                     // Consultations admin (Phase 4)
                     Route::prefix('consultations')->name('consultations.')->group(function () {

@@ -10,6 +10,7 @@ use App\Http\Middleware\TouchDevice;
 use App\Modules\Consultations\Exceptions\AgoraNotConfiguredException;
 use App\Modules\Consultations\Exceptions\ConsultationStateException;
 use App\Modules\Finance\Exceptions\InsufficientFundsException;
+use App\Modules\Puja\Exceptions\PujaException;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
@@ -69,6 +70,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 // Phase 4 consultation domain errors.
                 $e instanceof ConsultationStateException => [422, 'consultation_state', $e->getMessage(), null],
                 $e instanceof InsufficientFundsException => [422, 'insufficient_funds', __('app.consultation.insufficient_balance'), null],
+                $e instanceof PujaException => [$e->status, $e->errorCode, $e->getMessage(), null],
                 $e instanceof AgoraNotConfiguredException => [503, 'agora_not_configured', __('app.consultation.agora_not_configured'), null],
                 $e instanceof AuthenticationException => [401, 'unauthenticated', __('auth.unauthorized'), null],
                 $e instanceof AuthorizationException => [403, 'forbidden', $e->getMessage() ?: __('auth.unauthorized'), null],

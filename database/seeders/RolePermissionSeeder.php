@@ -73,12 +73,14 @@ class RolePermissionSeeder extends Seeder
             'finance.packages.manage', 'finance.rates.manage',
             'finance.payments.verify',
             'consultations.billing.view', 'consultations.adjust', 'gifts.admin.view',
+            'puja.bookings.view', 'puja.refunds.manage', 'puja.reports.view',
         ],
         'support_agent' => [
             'dashboard.admin.view', 'users.view', 'audit-logs.view', 'astrologers.view',
             'profile.view', 'profile.update',
             'consultations.view', 'consultations.disputes.resolve',
             'live.moderate', 'live.admin.view',
+            'puja.bookings.view', 'puja.providers.view', 'puja.disputes.resolve',
         ],
         'content_manager' => [
             'dashboard.admin.view',
@@ -86,14 +88,14 @@ class RolePermissionSeeder extends Seeder
             'notification-templates.update', 'notification-templates.delete',
             'translations.view', 'translations.update', 'locales.view',
             'horoscope.view', 'horoscope.create', 'horoscope.update', 'horoscope.delete',
-            'stories.moderate', 'stories.admin.view',
+            'stories.moderate', 'stories.admin.view', 'puja.catalog.manage',
             'profile.view', 'profile.update',
         ],
-        'astrologer' => ['dashboard.view', 'profile.view', 'profile.update', 'astrology.use', 'ai.use', 'live.host', 'stories.create'],
-        'puja_provider' => ['dashboard.view', 'profile.view', 'profile.update', 'astrology.use', 'ai.use'],
-        'shop_vendor' => ['dashboard.view', 'profile.view', 'profile.update', 'astrology.use', 'ai.use'],
-        'instructor' => ['dashboard.view', 'profile.view', 'profile.update', 'astrology.use', 'ai.use'],
-        'customer' => ['profile.view', 'profile.update', 'astrology.use', 'ai.use'],
+        'astrologer' => ['dashboard.view', 'profile.view', 'profile.update', 'astrology.use', 'ai.use', 'live.host', 'stories.create', 'puja.book'],
+        'puja_provider' => ['dashboard.view', 'profile.view', 'profile.update', 'astrology.use', 'ai.use', 'puja.book', 'puja.provider.operate'],
+        'shop_vendor' => ['dashboard.view', 'profile.view', 'profile.update', 'astrology.use', 'ai.use', 'puja.book'],
+        'instructor' => ['dashboard.view', 'profile.view', 'profile.update', 'astrology.use', 'ai.use', 'puja.book'],
+        'customer' => ['profile.view', 'profile.update', 'astrology.use', 'ai.use', 'puja.book'],
     ];
 
     public function run(): void

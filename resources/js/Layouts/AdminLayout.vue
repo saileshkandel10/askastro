@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 import {
-    Activity, BarChart3, BellRing, Bot, Coins, Flag, Gift, Globe, KeyRound, Languages, LayoutDashboard,
+    Activity, BarChart3, BellRing, Bot, Coins, Flag, Flame, Gift, Globe, KeyRound, Languages, LayoutDashboard,
     MessageCircle, MoonStar, Radio, Scale, ScrollText, Settings, ShieldCheck, Sparkles, SunMoon, UserCog, Users, Wallet,
 } from 'lucide-vue-next';
 import { useI18n } from 'vue-i18n';
@@ -37,6 +37,9 @@ const sections = [
     { key: 'live', href: '/admin/live', label: () => t('app.live.admin_title'), icon: Radio, anyPermission: ['live.admin.view', 'live.moderate'] },
     { key: 'gifts', href: '/admin/gifts', label: () => t('app.gifts.admin_title'), icon: Gift, permission: 'gifts.admin.view' },
     { key: 'stories', href: '/admin/stories', label: () => t('app.stories.admin.title'), icon: MoonStar, permission: 'stories.admin.view' },
+    { key: 'puja', href: '/admin/puja', label: () => t('app.puja.admin.title'), icon: Flame, permission: 'puja.bookings.view' },
+    { key: 'puja-catalog', href: '/admin/puja/catalog', label: () => t('app.puja.admin.catalog'), icon: Flame, permission: 'puja.catalog.manage' },
+    { key: 'puja-providers', href: '/admin/puja/providers', label: () => t('app.puja.admin.providers'), icon: Users, permission: 'puja.providers.view' },
     { key: 'reports-phase6', href: '/admin/reports/phase6', label: () => t('app.reports6.title'), icon: BarChart3, anyPermission: ['ai.admin.view', 'live.admin.view', 'stories.admin.view'] },
     { key: 'settings', href: '/admin/settings', label: () => t('app.admin.configuration'), icon: Settings, permission: 'settings.view' },
     { key: 'feature-flags', href: '/admin/feature-flags', label: () => t('app.admin.feature_flags'), icon: Flag, permission: 'feature-flags.view' },
