@@ -22,6 +22,7 @@ const form = useForm({
     password: '',
     password_confirmation: '',
     locale: page.props.locale || 'en',
+    referral_code: page.props.referralCode || '',
 });
 
 function submit() {
@@ -78,6 +79,13 @@ function submit() {
                         autocomplete="new-password"
                         :label="t('auth.fields.password_confirmation')"
                         :error="form.errors.password_confirmation"
+                    />
+                    <AuthField
+                        id="referral_code"
+                        v-model="form.referral_code"
+                        autocomplete="off"
+                        :label="t('app.phase10.referral.code_label')"
+                        :error="form.errors.referral_code"
                     />
                     <div>
                         <label class="flex min-h-11 items-start gap-2.5 text-sm text-navy-700">

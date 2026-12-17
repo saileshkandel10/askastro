@@ -99,9 +99,9 @@ class CourseApiController extends ApiController
 
     public function enroll(Request $request, string $slug): JsonResponse
     {
-        $data = $request->validate(['idempotency_key' => ['nullable', 'string', 'max:140']]);
+        $data = $request->validate(['idempotency_key' => ['nullable', 'string', 'max:140'], 'coupon_code' => ['nullable', 'string', 'max:60']]);
         $course = $this->catalog->publicCourse($slug);
-        $enrollment = $this->learning->enroll($request->user(), $course, $data['idempotency_key'] ?? null);
+        $enrollment = $this->learning->enroll($request->user(), $course, $data['idempotency_key'] ?? null, $data['coupon_code'] ?? null);
 
         return $this->success(['enrollment' => CoursePresenter::enrollment($enrollment)], __('app.courses.messages.enrolled'), 201);
     }

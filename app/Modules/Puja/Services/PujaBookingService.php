@@ -103,9 +103,21 @@ class PujaBookingService
         $base = $package ? 0 : $service->base_price_paisa;
         $packagePrice = $package?->price_paisa ?? 0;
         $addonsTotal = $addons->sum(fn ($r) => $r['addon']->price_paisa * $r['quantity']);
-        $total = $base + $packagePrice + $addonsTotal;
+        $grossTotal = $base + $packagePrice + $addonsTotal;
+        $total = $grossTotal;
 
-        $booking = DB::transaction(function () use ($customer, $data, $service, $package, $addons, $mode, $region, $timezone, $startAppTz, $duration, $base, $packagePrice, $addonsTotal, $total) {
+        $booking = DB::transaction(function () use ($customer, $data, $service, $package, $addons, $mode, $region, $timezone, $startAppTz, $duration, $base, $packagePrice, $addonsTotal, $total, $grossTotal) {
+            // Phase 10 coupon (scope puja): discount reduces held total.
+            $discount = 0; $coupon = null;
+            if (! empty($data['coupon_code']) && $grossTotal > 0) {
+                try {
+                    $quote = app(\App\Modules\Marketing\Services\CouponEngine::class)
+                        ->quote((string) $data['coupon_code'], 'puja', $grossTotal, $customer, $service->currency ?: 'NPR', lock: true);
+                } catch (\App\Modules\Marketing\Exceptions\MarketingException $e) {
+                    throw new PujaException($e->errorCode, $e->getMessage(), $e->status);
+                }
+                $coupon = $quote['coupon']; $discount = $quote['discount_paisa']; $total = max(0, $grossTotal - $discount);
+            }
             $booking = PujaBooking::create([
                 'uuid' => (string) Str::uuid(),
                 'reference' => 'EP-'.now()->format('ymd').'-'.Str::upper(Str::random(6)),
@@ -128,7 +140,8 @@ class PujaBookingService
                 'base_price_paisa' => $base,
                 'package_price_paisa' => $packagePrice,
                 'addons_total_paisa' => $addonsTotal,
-                'total_paisa' => $total,
+                'total_paisa' => $total, 'gross_total_paisa' => $grossTotal, 'discount_paisa' => $discount,
+                'coupon_code' => $coupon?->code,
                 'service_snapshot' => [
                     'service_id' => $service->id, 'slug' => $service->slug,
                     'name_en' => $service->name_en, 'name_ne' => $service->name_ne, 'name_hi' => $service->name_hi,
@@ -149,6 +162,10 @@ class PujaBookingService
                     'price_paisa' => $row['addon']->price_paisa,
                     'quantity' => $row['quantity'],
                 ]);
+            }
+            if ($coupon && $discount > 0) {
+                app(\App\Modules\Marketing\Services\CouponEngine::class)
+                    ->redeem($coupon, $customer, 'puja', PujaBooking::class, $booking->id, $discount, $grossTotal);
             }
             $this->event($booking, null, 'PENDING_PAYMENT', $customer, 'created');
 
@@ -189,6 +206,10 @@ class PujaBookingService
         }
 
         $booking->refresh();
+        if ($booking->total_paisa > 0 && \Illuminate\Support\Facades\Schema::hasTable('referrals')) {
+            app(\App\Modules\Marketing\Services\ReferralService::class)
+                ->qualify($customer, 'first_paid', (int) $booking->total_paisa, 'puja_booking:'.$booking->id);
+        }
         $this->notify($booking->customer, 'booking_confirmed', $booking, '/e-puja/bookings/'.$booking->uuid);
         $this->notifyAdmins('booking_created', $booking);
 
@@ -439,6 +460,10 @@ class PujaBookingService
         DB::transaction(function () use ($actor, $booking, $reason, $isAdmin) {
             $locked = PujaBooking::query()->whereKey($booking->id)->lockForUpdate()->firstOrFail();
             if ($locked->status === 'PENDING_PAYMENT') {
+                if (\Illuminate\Support\Facades\Schema::hasTable('coupon_redemptions')) {
+                    app(\App\Modules\Marketing\Services\CouponEngine::class)
+                        ->releaseForReference(PujaBooking::class, $locked->id);
+                }
                 $this->transition($locked, 'CANCELLED', $actor, 'cancelled_unpaid');
                 $locked->update(['cancelled_at' => now(), 'cancellation_reason' => $reason]);
             } else {

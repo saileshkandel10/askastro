@@ -130,6 +130,7 @@ class PujaValidation
             'sankalp_details' => ['nullable', 'array'],
             'instructions' => ['nullable', 'string', 'max:3000'],
             'idempotency_key' => ['nullable', 'string', 'max:120'],
+            'coupon_code' => ['nullable', 'string', 'max:60'],
         ];
     }
 }

@@ -7,8 +7,23 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="theme-color" content="{{ $platformSettings['pwa']['theme_color'] }}">
-        <meta name="description" content="{{ $platformSettings['tagline'] !== '' ? $platformSettings['tagline'] : __('app.tagline') }}">
-        <title inertia>{{ $platformSettings['name'] }}</title>
+        @php $seo = $seoMeta ?? []; @endphp
+        <meta name="description" content="{{ $seo['description'] ?? ($platformSettings['tagline'] !== '' ? $platformSettings['tagline'] : __('app.tagline')) }}">
+        <meta name="robots" content="{{ $seo['robots'] ?? 'index,follow' }}">
+        @if (!empty($seo['canonical']))<link rel="canonical" href="{{ $seo['canonical'] }}">@endif
+        <meta property="og:title" content="{{ $seo['title'] ?? $platformSettings['name'] }}">
+        <meta property="og:description" content="{{ $seo['description'] ?? '' }}">
+        <meta property="og:type" content="{{ $seo['type'] ?? 'website' }}">
+        @if (!empty($seo['canonical']))<meta property="og:url" content="{{ $seo['canonical'] }}">@endif
+        @if (!empty($seo['og_image']))<meta property="og:image" content="{{ $seo['og_image'] }}">@endif
+        <meta name="twitter:card" content="{{ !empty($seo['og_image']) ? 'summary_large_image' : 'summary' }}">
+        <meta name="twitter:title" content="{{ $seo['title'] ?? $platformSettings['name'] }}">
+        <meta name="twitter:description" content="{{ $seo['description'] ?? '' }}">
+        @if (!empty($seo['og_image']))<meta name="twitter:image" content="{{ $seo['og_image'] }}">@endif
+        @foreach (($seo['json_ld'] ?? []) as $ld)
+        <script type="application/ld+json">{!! json_encode($ld, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+        @endforeach
+        <title inertia>{{ $seo['title'] ?? $platformSettings['name'] }}</title>
 
         <link rel="manifest" href="/manifest.webmanifest">
         @if ($platformSettings['favicon_url'])

@@ -23,6 +23,7 @@ const logoUrl = computed(() => page.props.platformSettings?.logo_url ?? null);
 const registrationEnabled = computed(() => page.props.platformSettings?.registration_enabled ?? true);
 const contact = computed(() => page.props.platformSettings?.contact ?? {});
 const socialLinks = computed(() => Object.entries(page.props.platformSettings?.social ?? {}));
+const announcement = computed(() => page.props.announcement ?? null);
 
 watch(
     () => [page.props.locale, page.props.translations],
@@ -41,6 +42,10 @@ function logout() {
         <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-control focus:bg-gold-500 focus:px-4 focus:py-2 focus:font-semibold focus:text-navy-950">
             {{ t('app.nav.home') }}
         </a>
+        <div v-if="announcement" class="bg-gold-500 px-4 py-2 text-center text-sm font-medium text-navy-950">
+            <span>{{ announcement.title }}<template v-if="announcement.body"> — {{ announcement.body }}</template></span>
+            <Link v-if="announcement.cta_url" :href="announcement.cta_url" class="ml-3 font-bold underline">{{ announcement.cta_label || announcement.title }}</Link>
+        </div>
         <header class="astro-hero sticky top-0 z-40 text-white shadow-raised">
             <div class="mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
                 <Link href="/" :aria-label="t('app.nav.home')">
@@ -56,6 +61,8 @@ function logout() {
                     <Link href="/e-puja" class="text-sm font-medium text-navy-100 hover:text-gold-300">{{ t('app.puja.nav') }}</Link>
                     <Link href="/shop" class="text-sm font-medium text-navy-100 hover:text-gold-300">{{ t('app.shop.nav') }}</Link>
                     <Link href="/courses" class="text-sm font-medium text-navy-100 hover:text-gold-300">{{ t('app.courses.nav') }}</Link>
+                    <Link href="/blog" class="text-sm font-medium text-navy-100 hover:text-gold-300">{{ t('app.phase10.nav_blog') }}</Link>
+                    <Link href="/membership" class="text-sm font-medium text-navy-100 hover:text-gold-300">{{ t('app.phase10.nav_membership') }}</Link>
                     <Link href="/astrologer/apply" class="text-sm font-medium text-navy-100 hover:text-gold-300">{{ t('app.astrologer.become') }}</Link>
                     <template v-if="user">
                         <Link href="/dashboard" class="inline-flex items-center gap-1.5 text-sm font-medium text-navy-100 hover:text-gold-300">
@@ -106,6 +113,11 @@ function logout() {
                 <Link href="/shop/cart" class="block rounded-control px-3 py-2.5 text-sm hover:bg-white/10">{{ t('app.shop.cart') }}</Link>
                 <Link href="/courses" class="block rounded-control px-3 py-2.5 text-sm hover:bg-white/10">{{ t('app.courses.nav') }}</Link>
                 <Link href="/courses/my-learning" class="block rounded-control px-3 py-2.5 text-sm hover:bg-white/10">{{ t('app.courses.my_learning') }}</Link>
+                <Link href="/blog" class="block rounded-control px-3 py-2.5 text-sm hover:bg-white/10">{{ t('app.phase10.nav_blog') }}</Link>
+                <Link href="/membership" class="block rounded-control px-3 py-2.5 text-sm hover:bg-white/10">{{ t('app.phase10.nav_membership') }}</Link>
+                <Link href="/support" class="block rounded-control px-3 py-2.5 text-sm hover:bg-white/10">{{ t('app.phase10.nav_support') }}</Link>
+                <Link href="/referrals" class="block rounded-control px-3 py-2.5 text-sm hover:bg-white/10">{{ t('app.phase10.nav_referrals') }}</Link>
+                <Link href="/notifications" class="block rounded-control px-3 py-2.5 text-sm hover:bg-white/10">{{ t('app.phase10.nav_notifications') }}</Link>
                 <Link href="/astrologer/apply" class="block rounded-control px-3 py-2.5 text-sm hover:bg-white/10">{{ t('app.astrologer.become') }}</Link>
                 <template v-if="user">
                     <Link href="/dashboard" class="block rounded-control px-3 py-2.5 text-sm hover:bg-white/10">{{ t('app.nav.dashboard') }}</Link>
@@ -143,6 +155,16 @@ function logout() {
                 <nav v-if="socialLinks.length" class="flex flex-wrap justify-center gap-4 text-sm" :aria-label="t('app.footer.follow_us')">
                     <a v-for="[network, url] in socialLinks" :key="network" :href="url" target="_blank" rel="noopener noreferrer"
                         class="capitalize hover:text-gold-300">{{ network }}</a>
+                </nav>
+                <nav class="flex flex-wrap justify-center gap-4 text-sm" aria-label="Footer">
+                    <Link href="/about" class="hover:text-gold-300">{{ t('app.phase10.nav_about') }}</Link>
+                    <Link href="/contact" class="hover:text-gold-300">{{ t('app.phase10.nav_contact') }}</Link>
+                    <Link href="/faq" class="hover:text-gold-300">{{ t('app.phase10.nav_faq') }}</Link>
+                    <Link href="/blog" class="hover:text-gold-300">{{ t('app.phase10.nav_blog') }}</Link>
+                    <Link href="/terms" class="hover:text-gold-300">Terms</Link>
+                    <Link href="/privacy" class="hover:text-gold-300">Privacy</Link>
+                    <Link href="/refund-policy" class="hover:text-gold-300">Refunds</Link>
+                    <Link href="/disclaimer" class="hover:text-gold-300">Disclaimer</Link>
                 </nav>
                 <p class="text-sm">{{ t('app.footer.rights') }}</p>
                 <p class="text-xs text-navy-300">{{ t('app.tagline') }}</p>

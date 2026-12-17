@@ -32,10 +32,10 @@ class LearningController extends Controller
 
     public function enroll(Request $request, string $slug)
     {
-        $data = $request->validate(['idempotency_key' => ['nullable', 'string', 'max:140']]);
+        $data = $request->validate(['idempotency_key' => ['nullable', 'string', 'max:140'], 'coupon_code' => ['nullable', 'string', 'max:60']]);
         try {
             $course = $this->catalog->publicCourse($slug);
-            $enrollment = $this->learning->enroll($request->user(), $course, $data['idempotency_key'] ?? null);
+            $enrollment = $this->learning->enroll($request->user(), $course, $data['idempotency_key'] ?? null, $data['coupon_code'] ?? null);
         } catch (\Throwable $e) {
             return $this->courseFail($request, $e);
         }

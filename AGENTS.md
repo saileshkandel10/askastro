@@ -1,6 +1,7 @@
 # ASK ASTRO — Agent Notes
 
 Read `docs/MASTER_INSTRUCTIONS.md` and `docs/IMPLEMENTATION_PLAN.md` before any phase work.
+Phase 10 status/CMS-SEO-marketing-support rules/run commands: `docs/PHASE_10.md`.
 Phase 9 status/Courses rules/run commands: `docs/PHASE_9.md`.
 Phase 8 status/AstroShop rules/run commands: `docs/PHASE_8.md`.
 Phase 7 status/e-Puja rules/run commands: `docs/PHASE_7.md`. Phase 6 status/AI+live credentials/run commands: `docs/PHASE_6.md`.
@@ -24,7 +25,7 @@ panel — keep it that way for new modules (shared services/requests, envelope, 
 - Fixed stack: Laravel 13, PHP 8.3+, Vue 3 + Inertia, Tailwind, MySQL 8, Redis, Sanctum,
   Reverb, Horizon, PWA, Pest, versioned REST API (`/api/v1`), Lucide icons. No Filament.
 - Modular monolith: domain code in `app/Modules/{Identity,Settings,Audit,Admin,Platform,
-  Notifications,Localization,Astrologers,Finance,Consultations,Astrology,Ai,Live,Stories,Puja,Shop,Courses}` with services; controllers stay thin.
+  Notifications,Localization,Astrologers,Finance,Consultations,Astrology,Ai,Live,Stories,Puja,Shop,Courses,Cms,Marketing,Support,Analytics}` with services; controllers stay thin.
   Consultation lifecycle/billing are server-controlled (`ConsultationService`/
   `ConsultationBillingService`); Agora certificate server-side only, short-lived tokens.
   Astrology calculations stay server-side behind `AstrologyProviderInterface`; the
@@ -64,6 +65,18 @@ panel — keep it that way for new modules (shared services/requests, envelope, 
   decrement on shipment, adjustment logs + reconciliation; wallet/gateway/COD
   capture through Finance ledger, partial refunds claw back vendor earnings
   (receivable if short), earnings settle/withdraw via Finance.
+  CMS/blog/banners/SEO (`app/Modules/Cms`): policy pages seeded as drafts
+  marked legal-review (banner until admin publishes reviewed version),
+  blog workflow content-manager drafts vs `blog.publish` approval, sitemap/
+  robots/JSON-LD/noindex via SeoMiddleware blade head. Marketing
+  (`app/Modules/Marketing`): coupon engine scopes shop/puja/courses/
+  membership redeemed (consultation/ai quote-only), single coupon, discount
+  reduces captured total (no separate journal); referrals promo-credit on
+  qualifying event, self void, same-IP flagged; memberships wallet-ledger,
+  AI allowance bridged into AiChatService + course discount, no auto-renew
+  charge. Notifications delivery logs honest skipped_unconfigured (never
+  fake sent; push has no sender library yet); support internal notes never
+  reach customers; analytics real DB queries only.
   Reference-data
   definitions shared web+API: `app/Modules/Admin/ReferenceDataDefinitions.php`;
   admin mutations go through `AdminManagementService` (audited).

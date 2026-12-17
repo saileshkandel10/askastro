@@ -62,7 +62,7 @@ class CourseLearningService
             ->latest('id')->first();
     }
 
-    public function enroll(User $student, Course $course, ?string $idempotencyKey = null): CourseEnrollment
+    public function enroll(User $student, Course $course, ?string $idempotencyKey = null, ?string $couponCode = null): CourseEnrollment
     {
         if (! (bool) $this->settings->get('courses.enabled', true)) {
             throw new CourseException('courses_disabled', __('app.courses.errors.disabled'), 503);
@@ -84,7 +84,7 @@ class CourseLearningService
             return $existing; // idempotent re-enroll: never double-charge
         }
 
-        $enrollment = DB::transaction(function () use ($student, $course, $idempotencyKey) {
+        $enrollment = DB::transaction(function () use ($student, $course, $idempotencyKey, $couponCode) {
             $lockedCourse = Course::query()->whereKey($course->id)->lockForUpdate()->firstOrFail();
             if ($lockedCourse->status !== 'published') {
                 throw new CourseException('courses_not_found', __('app.courses.errors.not_found'), 404);
@@ -97,7 +97,22 @@ class CourseLearningService
             }
 
             [$bps, $scope] = $this->resolveCommissionBps($lockedCourse);
-            $price = (int) $lockedCourse->price_paisa; // server-side price only
+            $gross = (int) $lockedCourse->price_paisa; // server-side price only
+            // Phase 10: single discount source — coupon OR membership benefit (no stacking).
+            $discount = 0; $coupon = null; $discountSource = null;
+            if ($gross > 0 && $couponCode) {
+                try {
+                    $quote = app(\App\Modules\Marketing\Services\CouponEngine::class)
+                        ->quote($couponCode, 'courses', $gross, $student, $lockedCourse->currency, lock: true);
+                } catch (\App\Modules\Marketing\Exceptions\MarketingException $e) {
+                    throw new CourseException($e->errorCode, $e->getMessage(), $e->status);
+                }
+                $coupon = $quote['coupon']; $discount = $quote['discount_paisa']; $discountSource = 'coupon';
+            } elseif ($gross > 0 && \Illuminate\Support\Facades\Schema::hasTable('memberships')) {
+                $pct = app(\App\Modules\Marketing\Services\MembershipService::class)->discountPercent($student, 'course');
+                if ($pct > 0) { $discount = Money::percentBps($gross, $pct * 100); $discountSource = 'membership'; }
+            }
+            $price = max(0, $gross - $discount);
             $commission = $price > 0 ? Money::percentBps($price, $bps) : 0;
             $net = $price - $commission;
 
@@ -107,7 +122,8 @@ class CourseLearningService
                 'course_id' => $lockedCourse->id,
                 'instructor_id' => $lockedCourse->instructor_id,
                 'status' => 'active',
-                'price_paisa' => $price,
+                'price_paisa' => $price, 'gross_price_paisa' => $gross, 'discount_paisa' => $discount,
+                'coupon_code' => $coupon?->code, 'discount_source' => $discountSource,
                 'commission_percent_bps' => $bps,
                 'commission_scope' => $scope,
                 'commission_paisa' => $commission,
@@ -122,10 +138,18 @@ class CourseLearningService
             if ($price > 0) {
                 $this->capturePayment($enrollment, $student, $lockedCourse);
             }
+            if ($coupon && $discount > 0) {
+                app(\App\Modules\Marketing\Services\CouponEngine::class)
+                    ->redeem($coupon, $student, 'courses', CourseEnrollment::class, $enrollment->id, $discount, $gross);
+            }
 
             return $enrollment;
         });
 
+        if ($enrollment->price_paisa > 0 && \Illuminate\Support\Facades\Schema::hasTable('referrals')) {
+            app(\App\Modules\Marketing\Services\ReferralService::class)
+                ->qualify($student, 'first_paid', (int) $enrollment->price_paisa, 'course_enrollment:'.$enrollment->id);
+        }
         $student->notify(new CourseNotification('enrolled', [
             'reference' => $enrollment->uuid, 'course' => $course->title_en,
             'amount' => number_format($enrollment->price_paisa / 100, 2),

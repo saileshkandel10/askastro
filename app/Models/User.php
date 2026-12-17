@@ -90,6 +90,11 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasMany(AstrologerFavorite::class);
     }
 
+    public function memberships(): HasMany
+    {
+        return $this->hasMany(\App\Modules\Marketing\Models\Membership::class);
+    }
+
     public function socialAccounts(): HasMany
     {
         return $this->hasMany(SocialAccount::class);

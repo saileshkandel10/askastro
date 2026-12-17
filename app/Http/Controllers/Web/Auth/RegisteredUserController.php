@@ -7,16 +7,23 @@ use App\Http\Requests\RegisterRequest;
 use App\Modules\Identity\Services\AuthService;
 use App\Modules\Identity\Services\DeviceTrackingService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class RegisteredUserController extends Controller
 {
-    public function create(AuthService $auth): Response
+    public function create(Request $request, AuthService $auth): Response
     {
+        $ref = $request->query('ref');
+        if (is_string($ref) && $ref !== '') {
+            Cookie::queue('referral_code', strtoupper($ref), 60 * 24 * 30);
+        }
         return Inertia::render('Auth/Register', [
             'registrationEnabled' => $auth->registrationEnabled(),
+            'referralCode' => is_string($ref) ? strtoupper($ref) : $request->cookie('referral_code'),
         ]);
     }
 

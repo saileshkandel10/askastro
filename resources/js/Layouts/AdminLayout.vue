@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import {
     Activity, BarChart3, BellRing, Bot, Coins, Flag, Flame, Gift, Globe, KeyRound, Languages, LayoutDashboard,
-    MessageCircle, MoonStar, Package, Radio, Scale, ScrollText, Settings, ShieldCheck, ShoppingBag, Sparkles, SunMoon, UserCog, Users, Wallet, GraduationCap,
+    MessageCircle, MoonStar, Package, Radio, Scale, ScrollText, Settings, ShieldCheck, ShoppingBag, Sparkles, SunMoon, UserCog, Users, Wallet, GraduationCap, FileText, Newspaper, Megaphone, TicketPercent, Crown, LifeBuoy,
 } from 'lucide-vue-next';
 import { useI18n } from 'vue-i18n';
 import DashboardShell from '@/Components/DashboardShell.vue';
@@ -46,6 +46,15 @@ const sections = [
     { key: 'shop-orders', href: '/admin/shop/orders', label: () => t('app.shop.admin.orders'), icon: ShoppingBag, permission: 'shop.orders.view' },
     { key: 'courses', href: '/admin/courses', label: () => t('app.courses.admin.title'), icon: GraduationCap, permission: 'courses.reports.view' },
     { key: 'courses-instructors', href: '/admin/courses/instructors', label: () => t('app.courses.admin.instructors'), icon: Users, permission: 'courses.instructors.view' },
+    { key: 'pages', href: '/admin/cms/pages', label: () => t('app.phase10.admin.pages'), icon: FileText, permission: 'cms.pages.view' },
+    { key: 'blog', href: '/admin/blog', label: () => t('app.phase10.admin.blog'), icon: Newspaper, permission: 'blog.view' },
+    { key: 'banners', href: '/admin/banners', label: () => t('app.phase10.admin.banners'), icon: Megaphone, permission: 'marketing.banners.manage' },
+    { key: 'coupons', href: '/admin/marketing/coupons', label: () => t('app.phase10.admin.coupons'), icon: TicketPercent, permission: 'marketing.coupons.manage' },
+    { key: 'referrals', href: '/admin/marketing/referrals', label: () => t('app.phase10.admin.referrals'), icon: Gift, permission: 'marketing.referrals.view' },
+    { key: 'memberships', href: '/admin/marketing/memberships', label: () => t('app.phase10.admin.memberships'), icon: Crown, permission: 'marketing.memberships.manage' },
+    { key: 'support', href: '/admin/support', label: () => t('app.phase10.admin.support'), icon: LifeBuoy, permission: 'support.tickets.view' },
+    { key: 'analytics', href: '/admin/analytics', label: () => t('app.phase10.admin.analytics'), icon: BarChart3, permission: 'analytics.view' },
+    { key: 'deliveries', href: '/admin/notifications/deliveries', label: () => t('app.phase10.admin.deliveries'), icon: BellRing, permission: 'notifications.deliveries.view' },
     { key: 'reports-phase6', href: '/admin/reports/phase6', label: () => t('app.reports6.title'), icon: BarChart3, anyPermission: ['ai.admin.view', 'live.admin.view', 'stories.admin.view'] },
     { key: 'settings', href: '/admin/settings', label: () => t('app.admin.configuration'), icon: Settings, permission: 'settings.view' },
     { key: 'feature-flags', href: '/admin/feature-flags', label: () => t('app.admin.feature_flags'), icon: Flag, permission: 'feature-flags.view' },

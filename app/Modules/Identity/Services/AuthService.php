@@ -65,6 +65,16 @@ class AuthService
             return $user->load('roles');
         });
 
+        // Phase 10 referral attribution (code entry or cookie).
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasTable('referrals')) {
+                $code = $data['referral_code'] ?? $request?->cookie('referral_code') ?? $request?->input('referral_code');
+                if ($code) app(\App\Modules\Marketing\Services\ReferralService::class)->attribute($user, (string) $code, $request);
+            }
+        } catch (\Throwable) {
+            // Referral attribution must never block registration.
+        }
+
         $user->notify(new WelcomeNotification);
         $user->sendEmailVerificationNotification();
 

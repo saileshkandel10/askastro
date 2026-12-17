@@ -68,6 +68,7 @@ class HandleInertiaRequests extends Middleware
                 'social_login' => feature_enabled('social_login'),
                 'email_verification_required' => feature_enabled('email_verification_required', $user),
             ],
+            'announcement' => fn () => app(\App\Modules\Cms\Services\CmsService::class)->homepageContent()['announcement'],
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
                 'error' => fn () => $request->session()->get('error'),

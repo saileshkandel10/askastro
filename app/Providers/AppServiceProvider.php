@@ -90,6 +90,11 @@ class AppServiceProvider extends ServiceProvider
             \App\Modules\Finance\Events\PaymentCompleted::class,
             \App\Modules\Shop\Listeners\SettleShopGatewayPayment::class,
         );
+        // Phase 10: referral reward on verified recharge.
+        Event::listen(
+            \App\Modules\Finance\Events\PaymentCompleted::class,
+            \App\Modules\Marketing\Listeners\QualifyReferralOnPayment::class,
+        );
 
         $this->applySettingsDrivenMailConfig();
     }

@@ -23,6 +23,7 @@ import AppCard from '@/Components/ui/AppCard.vue';
 import SectionHeading from '@/Components/ui/SectionHeading.vue';
 import StoryRail from '@/Components/Stories/StoryRail.vue';
 
+const props = defineProps({ homepage: { type: Object, default: () => ({ hero_banners: [], sections: [] }) } });
 const { t } = useI18n();
 const page = usePage();
 const user = computed(() => page.props.auth?.user ?? null);
@@ -71,6 +72,13 @@ const trust = [
             <p class="mx-auto mt-8 max-w-2xl text-sm text-navy-300">{{ t('app.home.phase_note') }}</p>
         </section>
 
+        <section v-for="banner in homepage.hero_banners" :key="banner.id" class="mt-10 overflow-hidden rounded-card bg-royal-800 px-6 py-10 text-center text-white">
+            <img v-if="banner.image" :src="banner.image" alt="" class="mx-auto mb-5 max-h-64 w-full rounded-control object-cover" />
+            <h2 class="font-display text-3xl font-semibold">{{ banner.title }}</h2>
+            <p v-if="banner.body" class="mx-auto mt-3 max-w-2xl text-navy-100">{{ banner.body }}</p>
+            <AppButton v-if="banner.cta_url" :href="banner.cta_url" class="mt-6">{{ banner.cta_label || banner.title }}</AppButton>
+        </section>
+
         <StoryRail class="mt-10" />
 
         <!-- How it will work (information only until those phases ship) -->
@@ -113,6 +121,11 @@ const trust = [
                     <p class="mt-2 text-sm text-navy-600">{{ t(`app.home.features.${feature.key}.body`) }}</p>
                 </AppCard>
             </div>
+        </section>
+
+        <section v-for="section in homepage.sections" :key="section.id" class="mt-16 text-center">
+            <SectionHeading align="center" :title="section.title" :subtitle="section.body" />
+            <AppButton v-if="section.cta_url" :href="section.cta_url" class="mt-6">{{ section.cta_label || section.title }}</AppButton>
         </section>
 
         <!-- Trust principles -->

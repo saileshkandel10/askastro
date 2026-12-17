@@ -76,6 +76,7 @@ class RolePermissionSeeder extends Seeder
             'puja.bookings.view', 'puja.refunds.manage', 'puja.reports.view',
             'shop.orders.view', 'shop.refunds.manage', 'shop.reports.view',
             'courses.enrollments.view', 'courses.refunds.manage', 'courses.reports.view',
+            'analytics.view', 'marketing.referrals.view', 'marketing.coupons.manage', 'notifications.deliveries.view',
         ],
         'support_agent' => [
             'dashboard.admin.view', 'users.view', 'audit-logs.view', 'astrologers.view',
@@ -85,6 +86,7 @@ class RolePermissionSeeder extends Seeder
             'puja.bookings.view', 'puja.providers.view', 'puja.disputes.resolve',
             'shop.orders.view', 'shop.vendors.view', 'shop.returns.manage',
             'courses.instructors.view', 'courses.enrollments.view', 'courses.reviews.moderate',
+            'support.tickets.view', 'support.tickets.manage',
         ],
         'content_manager' => [
             'dashboard.admin.view',
@@ -95,6 +97,8 @@ class RolePermissionSeeder extends Seeder
             'stories.moderate', 'stories.admin.view', 'puja.catalog.manage',
             'shop.catalog.manage', 'shop.coupons.manage',
             'courses.catalog.manage', 'courses.reviews.moderate',
+            'cms.pages.view', 'cms.pages.update', 'blog.view', 'blog.create', 'blog.update',
+            'blog.categories.manage', 'marketing.banners.manage',
             'profile.view', 'profile.update',
         ],
         'astrologer' => ['dashboard.view', 'profile.view', 'profile.update', 'astrology.use', 'ai.use', 'live.host', 'stories.create', 'puja.book', 'shop.buy', 'courses.learn'],

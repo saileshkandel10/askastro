@@ -154,7 +154,7 @@ test('database seeder is idempotent and preserves admin edits', function () {
     $this->seed(DatabaseSeeder::class);
 
     expect($counts())->toBe($before)
-        ->and($before)->toBe([10, 115, 340, 28, 9, 3, 21, 171, 8, 129]) // Phase 9: +10 courses permissions, +1 group, +8 settings (Phase 8: +12 shop permissions, +1 group, +11 settings)
+        ->and($before)->toBe([10, 133, 389, 28, 9, 3, 23, 190, 8, 201]) // Phase 10: +18 cms/blog/marketing/support/analytics permissions, +2 groups, +19 settings, +72 templates. Phase 9: +10 courses permissions, +1 group, +8 settings (Phase 8: +12 shop permissions, +1 group, +11 settings)
         ->and(app(SettingsService::class)->get('platform.name'))->toBe('ASK ASTRO Nepal')
         ->and(FeatureFlag::where('key', 'ai_astrology')->value('is_enabled'))->toBeTruthy()
         ->and(Country::active()->first()->iso2)->toBe('NP')

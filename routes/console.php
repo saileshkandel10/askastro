@@ -49,3 +49,9 @@ use App\Modules\Shop\Jobs\ExpireShopOrdersJob;
 
 // Phase 8 AstroShop: release expired stock reservations / unpaid orders.
 Schedule::job(new ExpireShopOrdersJob)->everyFiveMinutes()->withoutOverlapping();
+
+// Phase 10: membership expiry + scheduled blog publishing (idempotent).
+Schedule::call(fn () => app(\App\Modules\Marketing\Services\MembershipService::class)->expireDue())
+    ->name('memberships-expire')->hourly()->withoutOverlapping();
+Schedule::call(fn () => app(\App\Modules\Cms\Services\CmsService::class)->publishDuePosts())
+    ->name('blog-publish-due')->everyFiveMinutes()->withoutOverlapping();

@@ -63,6 +63,9 @@ use App\Http\Controllers\Web\Courses\CourseController;
 use App\Http\Controllers\Web\Courses\InstructorController;
 use App\Http\Controllers\Web\Courses\LearningController;
 use App\Http\Controllers\Web\Shop\ShopVendorController;
+use App\Http\Controllers\Web\Phase10\AccountController as Phase10AccountController;
+use App\Http\Controllers\Web\Phase10\AdminController as Phase10AdminController;
+use App\Http\Controllers\Web\Phase10\PublicController as Phase10PublicController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -124,6 +127,20 @@ Route::get('/courses/lessons/{lesson}/file', [CourseController::class, 'lessonFi
 Route::get('/courses/{slug}', [CourseController::class, 'show'])
     ->where('slug', '(?!my-learning$|instructor$|learn$|certificates$|lessons$)[a-z0-9-]+')->name('courses.show');
 
+
+// Phase 10 CMS/blog/SEO/marketing/support (public).
+Route::get('/sitemap.xml', [Phase10PublicController::class, 'sitemap'])->name('seo.sitemap');
+Route::get('/robots.txt', [Phase10PublicController::class, 'robots'])->name('seo.robots');
+Route::get('/blog', [Phase10PublicController::class, 'blogIndex'])->name('blog.index');
+Route::get('/blog/feed.xml', [Phase10PublicController::class, 'blogFeed'])->name('blog.feed');
+Route::get('/blog/{slug}', [Phase10PublicController::class, 'blogShow'])->where('slug', '[a-z0-9-]+')->name('blog.show');
+Route::get('/membership', [Phase10PublicController::class, 'membershipPage'])->name('membership.index');
+Route::post('/contact', [Phase10PublicController::class, 'contactStore'])->middleware('throttle:10,1')->name('contact.store');
+foreach (['about','contact','faq','terms','privacy','refund-policy','disclaimer'] as $cmsSlug) {
+    Route::get('/'.$cmsSlug, [Phase10PublicController::class, 'page'])->defaults('slug', $cmsSlug)->name('cms.'.$cmsSlug);
+}
+Route::get('/pages/{slug}', [Phase10PublicController::class, 'page'])->where('slug', '[a-z0-9-]+')->name('cms.page');
+
 // Payment provider browser return: signature + status lookup decide credit.
 Route::get('/payments/return/{provider}', [WalletController::class, 'paymentReturn'])->name('payments.return');
 
@@ -183,6 +200,22 @@ Route::middleware('auth')->group(function () {
     // the email_verification_required flag is enabled (default off).
     Route::middleware('email.verified')->group(function () {
         Route::get('/dashboard', DashboardController::class)->name('dashboard');
+        // Phase 10 account: membership, referrals, support, notifications.
+        Route::post('/membership/purchase', [Phase10AccountController::class, 'purchaseMembership'])->middleware('throttle:30,1')->name('membership.purchase');
+        Route::post('/membership/{uuid}/cancel', [Phase10AccountController::class, 'cancelMembership'])->name('membership.cancel');
+        Route::post('/coupons/quote', [Phase10AccountController::class, 'couponQuote'])->middleware('throttle:60,1')->name('coupons.quote');
+        Route::get('/referrals', [Phase10AccountController::class, 'referralsPage'])->name('referrals.index');
+        Route::get('/support', [Phase10AccountController::class, 'supportIndex'])->name('support.index');
+        Route::post('/support', [Phase10AccountController::class, 'supportStore'])->middleware('throttle:20,1')->name('support.store');
+        Route::get('/support/{uuid}', [Phase10AccountController::class, 'supportShow'])->name('support.show');
+        Route::post('/support/{uuid}/reply', [Phase10AccountController::class, 'supportReply'])->middleware('throttle:30,1')->name('support.reply');
+        Route::post('/support/{uuid}/rate', [Phase10AccountController::class, 'supportRate'])->name('support.rate');
+        Route::get('/support/attachments/{attachment}', [Phase10AccountController::class, 'supportAttachment'])->whereNumber('attachment')->name('support.attachment');
+        Route::get('/notifications', [Phase10AccountController::class, 'notificationPrefs'])->name('notifications.index');
+        Route::put('/notifications/preferences', [Phase10AccountController::class, 'updateNotificationPrefs'])->name('notifications.preferences');
+        Route::post('/notifications/push-subscribe', [Phase10AccountController::class, 'pushSubscribe'])->middleware('throttle:30,1')->name('notifications.push');
+        Route::post('/notifications/{id}/read', [Phase10AccountController::class, 'markNotificationRead'])->name('notifications.read');
+
 
         Route::prefix('profile')->name('profile.')->group(function () {
             Route::get('/', [ProfileController::class, 'show'])->name('show');
@@ -801,6 +834,44 @@ Route::middleware('auth')->group(function () {
                     Route::put('/settings', [AdminCourseController::class, 'updateSettings'])
                         ->middleware('permission:courses.settings.manage')->name('settings.update');
                 });
+
+
+                // Phase 10 admin: CMS/blog/banners/marketing/support/analytics.
+                Route::get('/cms/pages', [Phase10AdminController::class, 'pages'])->middleware('permission:cms.pages.view')->name('cms.pages');
+                Route::post('/cms/pages', [Phase10AdminController::class, 'storePage'])->middleware('permission:cms.pages.update')->name('cms.pages.store');
+                Route::put('/cms/pages/{page}', [Phase10AdminController::class, 'updatePage'])->whereNumber('page')->middleware('permission:cms.pages.update')->name('cms.pages.update');
+                Route::post('/cms/pages/{page}/publish', [Phase10AdminController::class, 'publishPage'])->whereNumber('page')->middleware('permission:cms.publish')->name('cms.pages.publish');
+                Route::post('/cms/pages/{page}/unpublish', [Phase10AdminController::class, 'unpublishPage'])->whereNumber('page')->middleware('permission:cms.publish')->name('cms.pages.unpublish');
+                Route::delete('/cms/pages/{page}', [Phase10AdminController::class, 'destroyPage'])->whereNumber('page')->middleware('permission:cms.publish')->name('cms.pages.destroy');
+                Route::get('/blog', [Phase10AdminController::class, 'blog'])->middleware('permission:blog.view')->name('blog.index');
+                Route::post('/blog', [Phase10AdminController::class, 'storePost'])->middleware('permission:blog.create')->name('blog.store');
+                Route::put('/blog/{post}', [Phase10AdminController::class, 'updatePost'])->whereNumber('post')->middleware('permission:blog.update')->name('blog.update');
+                Route::post('/blog/{post}/transition', [Phase10AdminController::class, 'transitionPost'])->whereNumber('post')->middleware('permission:blog.update')->name('blog.transition');
+                Route::delete('/blog/{post}', [Phase10AdminController::class, 'destroyPost'])->whereNumber('post')->middleware('permission:blog.publish')->name('blog.destroy');
+                Route::post('/blog/categories', [Phase10AdminController::class, 'storeBlogCategory'])->middleware('permission:blog.categories.manage')->name('blog.categories.store');
+                Route::get('/banners', [Phase10AdminController::class, 'banners'])->middleware('permission:marketing.banners.manage')->name('banners.index');
+                Route::post('/banners', [Phase10AdminController::class, 'storeBanner'])->middleware('permission:marketing.banners.manage')->name('banners.store');
+                Route::put('/banners/{banner}', [Phase10AdminController::class, 'updateBanner'])->whereNumber('banner')->middleware('permission:marketing.banners.manage')->name('banners.update');
+                Route::delete('/banners/{banner}', [Phase10AdminController::class, 'destroyBanner'])->whereNumber('banner')->middleware('permission:marketing.banners.manage')->name('banners.destroy');
+                Route::get('/marketing/coupons', [Phase10AdminController::class, 'coupons'])->middleware('permission:marketing.coupons.manage')->name('marketing.coupons');
+                Route::post('/marketing/coupons', [Phase10AdminController::class, 'storeCoupon'])->middleware('permission:marketing.coupons.manage')->name('marketing.coupons.store');
+                Route::put('/marketing/coupons/{coupon}', [Phase10AdminController::class, 'updateCoupon'])->whereNumber('coupon')->middleware('permission:marketing.coupons.manage')->name('marketing.coupons.update');
+                Route::delete('/marketing/coupons/{coupon}', [Phase10AdminController::class, 'destroyCoupon'])->whereNumber('coupon')->middleware('permission:marketing.coupons.manage')->name('marketing.coupons.destroy');
+                Route::get('/marketing/referrals', [Phase10AdminController::class, 'referrals'])->middleware('permission:marketing.referrals.view')->name('marketing.referrals');
+                Route::post('/marketing/referrals/{referral}/approve', [Phase10AdminController::class, 'approveReferral'])->whereNumber('referral')->middleware('permission:marketing.referrals.manage')->name('marketing.referrals.approve');
+                Route::post('/marketing/referrals/{referral}/void', [Phase10AdminController::class, 'voidReferral'])->whereNumber('referral')->middleware('permission:marketing.referrals.manage')->name('marketing.referrals.void');
+                Route::get('/marketing/memberships', [Phase10AdminController::class, 'memberships'])->middleware('permission:marketing.memberships.manage')->name('marketing.memberships');
+                Route::post('/marketing/membership-plans', [Phase10AdminController::class, 'storePlan'])->middleware('permission:marketing.memberships.manage')->name('marketing.plans.store');
+                Route::put('/marketing/membership-plans/{plan}', [Phase10AdminController::class, 'updatePlan'])->whereNumber('plan')->middleware('permission:marketing.memberships.manage')->name('marketing.plans.update');
+                Route::delete('/marketing/membership-plans/{plan}', [Phase10AdminController::class, 'destroyPlan'])->whereNumber('plan')->middleware('permission:marketing.memberships.manage')->name('marketing.plans.destroy');
+                Route::get('/support', [Phase10AdminController::class, 'supportIndex'])->middleware('permission:support.tickets.view')->name('support.index');
+                Route::get('/support/{uuid}', [Phase10AdminController::class, 'supportShow'])->middleware('permission:support.tickets.view')->name('support.show');
+                Route::post('/support/{uuid}/reply', [Phase10AdminController::class, 'supportReply'])->middleware('permission:support.tickets.manage')->name('support.reply');
+                Route::put('/support/{uuid}', [Phase10AdminController::class, 'supportUpdate'])->middleware('permission:support.tickets.manage')->name('support.update');
+                Route::post('/support-categories', [Phase10AdminController::class, 'storeSupportCategory'])->middleware('permission:support.categories.manage')->name('support.categories.store');
+                Route::get('/analytics', [Phase10AdminController::class, 'analytics'])->middleware('permission:analytics.view')->name('analytics.index');
+                Route::get('/notifications/deliveries', [Phase10AdminController::class, 'deliveries'])->middleware('permission:notifications.deliveries.view')->name('notifications.deliveries');
+                Route::post('/notifications/deliveries/{delivery}/retry', [Phase10AdminController::class, 'retryDelivery'])->whereNumber('delivery')->middleware('permission:notifications.deliveries.view')->name('notifications.deliveries.retry');
 
                 // Any-of permission check lives in the controller (ai/live/stories admin).
                 Route::get('/reports/phase6', [Phase6ReportsController::class, 'index'])

@@ -31,6 +31,7 @@ class RegisterRequest extends FormRequest
                 ? ['sometimes', 'boolean']
                 : ['required', 'accepted'],
             'device_name' => ['sometimes', 'string', 'max:255'],
+            'referral_code' => ['sometimes', 'nullable', 'string', 'max:32'],
         ];
     }
 }

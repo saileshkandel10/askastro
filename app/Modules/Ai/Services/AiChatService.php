@@ -174,6 +174,7 @@ class AiChatService
             'max_message_chars' => $this->settings->maxMessageChars(),
             'wallet_available_paisa' => (int) $wallet->available_paisa,
             'wallet_promo_paisa' => (int) $wallet->promo_paisa,
+            'membership' => $this->membershipAllowance($user),
             'subscription' => $subscription ? array_merge(
                 $subscription->toPublicArray(),
                 ['allowance' => $this->subscriptions->remainingAllowance($subscription)],
@@ -235,7 +236,7 @@ class AiChatService
                 throw new AiLimitExceededException();
             }
 
-            [$source, $subscriptionId, $price] = $this->resolveChargeSource($user, $state);
+            [$source, $subscriptionId, $price, $membershipId] = $this->resolveChargeSource($user, $state);
 
             $message = AiMessage::create([
                 'conversation_id' => $conversation->id,
@@ -248,6 +249,7 @@ class AiChatService
                 'safeguard_flags' => $flags,
                 'client_uuid' => $clientUuid,
                 'subscription_id' => $subscriptionId,
+                'membership_id' => $membershipId,
             ]);
 
             $entry = null;
@@ -321,6 +323,7 @@ class AiChatService
                 'status' => 'completed',
                 'safeguard_flags' => $flags,
                 'subscription_id' => $userMessage->subscription_id,
+                'membership_id' => $userMessage->membership_id,
                 'journal_entry_id' => $userMessage->journal_entry_id,
             ]);
             $userMessage->update([
@@ -364,21 +367,38 @@ class AiChatService
      * @param  array<string, mixed>  $state
      * @return array{string, ?int, int} [source, subscription_id, price_paisa]
      */
+    /** Phase 10 membership AI allowance (bridge; null when none/exhausted). */
+    private function membershipAllowance(User $user): ?array
+    {
+        try {
+            if (! \Illuminate\Support\Facades\Schema::hasTable('memberships')) return null;
+            return app(\App\Modules\Marketing\Services\MembershipService::class)->aiAllowance($user);
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    /** @return array{string, ?int, int, ?int} [source, subscription_id, price, membership_id] */
     private function resolveChargeSource(User $user, array $state): array
     {
         if ($state['free_remaining_today'] > 0) {
-            return ['free', null, 0];
+            return ['free', null, 0, null];
+        }
+        // Membership allowance before Phase 6 subscription allowance.
+        $membership = $state['membership'] ?? $this->membershipAllowance($user);
+        if ($membership) {
+            return ['membership', null, 0, $membership['membership_id']];
         }
         $subscription = $this->subscriptions->activeSubscription($user);
         if ($subscription && $this->subscriptions->remainingAllowance($subscription) !== null) {
-            return ['subscription', $subscription->id, 0];
+            return ['subscription', $subscription->id, 0, null];
         }
         $price = $this->settings->pricePerMessagePaisa();
         if ($price > 0) {
-            return ['paid', null, $price];
+            return ['paid', null, $price, null];
         }
 
-        return ['none', null, 0];
+        return ['none', null, 0, null];
     }
 
     /**

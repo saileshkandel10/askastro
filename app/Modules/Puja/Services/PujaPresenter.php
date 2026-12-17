@@ -137,7 +137,7 @@ class PujaPresenter
             'instructions' => $b->instructions,
             'currency' => $b->currency,
             'base_price_paisa' => $b->base_price_paisa, 'package_price_paisa' => $b->package_price_paisa,
-            'addons_total_paisa' => $b->addons_total_paisa, 'total_paisa' => $b->total_paisa,
+            'addons_total_paisa' => $b->addons_total_paisa, 'total_paisa' => $b->total_paisa, 'gross_total_paisa' => $b->gross_total_paisa ?? $b->total_paisa, 'discount_paisa' => $b->discount_paisa ?? 0, 'coupon_code' => $b->coupon_code ?? null,
             'addons' => $b->relationLoaded('addons') ? $b->addons->map(fn ($a) => [
                 'id' => $a->id, 'addon_id' => $a->addon_id, 'name' => $a->name_snapshot,
                 'price_paisa' => $a->price_paisa, 'quantity' => $a->quantity,

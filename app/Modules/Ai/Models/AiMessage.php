@@ -12,7 +12,7 @@ class AiMessage extends Model
         'uuid', 'conversation_id', 'role', 'content', 'topic', 'feedback',
         'prompt_tokens', 'completion_tokens', 'total_tokens', 'tokens_estimated',
         'charged_paisa', 'charge_source', 'provider', 'model', 'status',
-        'safeguard_flags', 'client_uuid', 'subscription_id', 'journal_entry_id',
+        'safeguard_flags', 'client_uuid', 'subscription_id', 'membership_id', 'journal_entry_id',
     ];
 
     protected function casts(): array

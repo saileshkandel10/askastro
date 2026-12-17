@@ -24,7 +24,7 @@ class PujaBooking extends Model
         'REFUNDED' => [],
     ];
 
-    protected $fillable = ['uuid', 'reference', 'customer_id', 'provider_id', 'service_id', 'package_id', 'status', 'mode', 'scheduled_start_at', 'scheduled_end_at', 'timezone', 'location_address', 'location_city', 'region', 'contact_phone', 'family_details', 'sankalp_details', 'instructions', 'currency', 'base_price_paisa', 'package_price_paisa', 'addons_total_paisa', 'total_paisa', 'service_snapshot', 'policy_snapshot', 'commission_snapshot', 'provider_snapshot', 'wallet_hold_id', 'payment_status', 'paid_at', 'assigned_at', 'started_at', 'completed_at', 'customer_confirmed_at', 'cancelled_at', 'cancellation_reason', 'refund_paisa', 'cancellation_fee_paisa', 'refunded_at', 'dispute_reason', 'disputed_at', 'dispute_resolution', 'idempotency_key', 'metadata'];
+    protected $fillable = ['uuid', 'reference', 'customer_id', 'provider_id', 'service_id', 'package_id', 'status', 'mode', 'scheduled_start_at', 'scheduled_end_at', 'timezone', 'location_address', 'location_city', 'region', 'contact_phone', 'family_details', 'sankalp_details', 'instructions', 'currency', 'base_price_paisa', 'package_price_paisa', 'addons_total_paisa', 'total_paisa','gross_total_paisa','discount_paisa','coupon_code', 'service_snapshot', 'policy_snapshot', 'commission_snapshot', 'provider_snapshot', 'wallet_hold_id', 'payment_status', 'paid_at', 'assigned_at', 'started_at', 'completed_at', 'customer_confirmed_at', 'cancelled_at', 'cancellation_reason', 'refund_paisa', 'cancellation_fee_paisa', 'refunded_at', 'dispute_reason', 'disputed_at', 'dispute_resolution', 'idempotency_key', 'metadata'];
 
     protected function casts(): array
     {
@@ -32,7 +32,7 @@ class PujaBooking extends Model
             'scheduled_start_at' => 'datetime', 'scheduled_end_at' => 'datetime',
             'family_details' => 'array', 'sankalp_details' => 'array',
             'base_price_paisa' => 'integer', 'package_price_paisa' => 'integer',
-            'addons_total_paisa' => 'integer', 'total_paisa' => 'integer',
+            'addons_total_paisa' => 'integer', 'total_paisa' => 'integer', 'gross_total_paisa' => 'integer', 'discount_paisa' => 'integer',
             'refund_paisa' => 'integer', 'cancellation_fee_paisa' => 'integer',
             'service_snapshot' => 'array', 'policy_snapshot' => 'array',
             'commission_snapshot' => 'array', 'provider_snapshot' => 'array', 'metadata' => 'array',
