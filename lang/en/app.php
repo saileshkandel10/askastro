@@ -3328,4 +3328,14 @@ return [
         ],
     ],
 
+    'phase12' => [
+        'device_registered' => 'Device registered.',
+        'device_unregistered' => 'Device unregistered.',
+        'device_not_found' => 'Device not found.',
+        'token_not_refreshable' => 'This session cannot be refreshed. Please sign in again.',
+        'logged_out_all' => 'Signed out on all devices.',
+        'delete_privileged' => 'Privileged accounts cannot be deleted from the app. Contact support.',
+        'account_deleted' => 'Your account has been deleted.',
+    ],
+
 ];

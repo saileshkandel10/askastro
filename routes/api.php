@@ -31,6 +31,7 @@ use App\Http\Controllers\Api\V1\Live\AdminGiftApiController;
 use App\Http\Controllers\Api\V1\Live\AdminLiveApiController;
 use App\Http\Controllers\Api\V1\Live\GiftApiController;
 use App\Http\Controllers\Api\V1\Live\LiveApiController;
+use App\Http\Controllers\Api\V1\Mobile\MobileController;
 use App\Http\Controllers\Api\V1\Live\ReplayWebhookController;
 use App\Http\Controllers\Api\V1\OtpController;
 use App\Http\Controllers\Api\V1\PasswordController;
@@ -57,6 +58,10 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->name('api.v1.')->group(function () {
     Route::get('/health', HealthController::class)->name('health');
+
+    // Phase 12 mobile bootstrap (public; optional token personalizes flags).
+    Route::get('/app/config', [MobileController::class, 'appConfig'])->name('app.config');
+    Route::get('/app/version', [MobileController::class, 'appConfig'])->name('app.version');
 
     // Public astrologer marketplace (approved + active + visible only).
     Route::get('/astrologers', [AstrologerApiController::class, 'index'])->name('astrologers.index');
@@ -156,6 +161,12 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
     Route::middleware('auth:sanctum')->group(function () {
         Route::get('/auth/me', [AuthController::class, 'me'])->name('auth.me');
         Route::post('/auth/logout', [AuthController::class, 'logout'])->name('auth.logout');
+        Route::post('/auth/token/refresh', [MobileController::class, 'refreshToken'])
+            ->middleware('throttle:30,1')->name('auth.token.refresh');
+        Route::post('/auth/logout-all', [MobileController::class, 'logoutAll'])
+            ->middleware('throttle:10,1')->name('auth.logout-all');
+        Route::delete('/profile/account', [MobileController::class, 'deleteAccount'])
+            ->middleware('throttle:5,1')->name('profile.account.delete');
         Route::post('/auth/email/verification-notification', [EmailVerificationController::class, 'resend'])
             ->middleware('throttle:verification')->name('auth.verification.resend');
 
@@ -168,6 +179,15 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
                 ->name('auth.tokens.destroy');
             Route::post('/auth/logout-other-devices', [AuthController::class, 'logoutOtherDevices'])
                 ->name('auth.logout-other-devices');
+
+            // Phase 12 native mobile devices (push token registration).
+            Route::get('/devices', [MobileController::class, 'listDevices'])->name('devices.index');
+            Route::post('/devices', [MobileController::class, 'registerDevice'])
+                ->middleware('throttle:30,1')->name('devices.store');
+            Route::put('/devices/{deviceId}', [MobileController::class, 'updateDevice'])
+                ->where('deviceId', '[A-Za-z0-9._-]{8,128}')->name('devices.update');
+            Route::delete('/devices/{deviceId}', [MobileController::class, 'unregisterDevice'])
+                ->where('deviceId', '[A-Za-z0-9._-]{8,128}')->name('devices.destroy');
 
 
             // Phase 10 account.

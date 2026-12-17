@@ -76,6 +76,11 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasMany(UserDevice::class);
     }
 
+    public function mobileDevices(): HasMany
+    {
+        return $this->hasMany(\App\Modules\Mobile\Models\MobileDevice::class);
+    }
+
     public function consents(): HasMany
     {
         return $this->hasMany(UserConsent::class);

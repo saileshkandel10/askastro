@@ -1,6 +1,8 @@
 # ASK ASTRO — Agent Notes
 
 Read `docs/MASTER_INSTRUCTIONS.md` and `docs/IMPLEMENTATION_PLAN.md` before any phase work.
+Phase 12 status/mobile backend + UNVERIFIED Flutter scaffold rules/run commands: `docs/PHASE_12.md`
+(package: `docs/mobile/`, app: `mobile/` — no SDK in build VM, never claim analyze/test/store-ready).
 Phase 11 status/PWA-push-performance-security-production rules/run commands: `docs/PHASE_11.md`
 (readiness blockers: `docs/PRODUCTION_READINESS.md`, ops: `docs/PRODUCTION.md`).
 Phase 10 status/CMS-SEO-marketing-support rules/run commands: `docs/PHASE_10.md`.
@@ -27,7 +29,7 @@ panel — keep it that way for new modules (shared services/requests, envelope, 
 - Fixed stack: Laravel 13, PHP 8.3+, Vue 3 + Inertia, Tailwind, MySQL 8, Redis, Sanctum,
   Reverb, Horizon, PWA, Pest, versioned REST API (`/api/v1`), Lucide icons. No Filament.
 - Modular monolith: domain code in `app/Modules/{Identity,Settings,Audit,Admin,Platform,
-  Notifications,Localization,Astrologers,Finance,Consultations,Astrology,Ai,Live,Stories,Puja,Shop,Courses,Cms,Marketing,Support,Analytics}` with services; controllers stay thin.
+  Notifications,Localization,Astrologers,Finance,Consultations,Astrology,Ai,Live,Stories,Puja,Shop,Courses,Cms,Marketing,Support,Analytics,Mobile}` with services; controllers stay thin.
   Consultation lifecycle/billing are server-controlled (`ConsultationService`/
   `ConsultationBillingService`); Agora certificate server-side only, short-lived tokens.
   Astrology calculations stay server-side behind `AstrologyProviderInterface`; the
@@ -89,6 +91,13 @@ panel — keep it that way for new modules (shared services/requests, envelope, 
   `PublicDataCache` (attribute arrays, model-event invalidation —
   never cache Eloquent collections); PricingEngine is request-scoped
   with memoized rules. Production is NOT ready: see readiness doc.
+  Mobile (Phase 12): native devices in `mobile_devices` (push token
+  never echoed, re-registration detaches from other accounts, sending
+  NOT built — no FCM/APNs credentials); `GET /app/config|/app/version`
+  public + maintenance-bypassed version gate (`mobile.*` settings);
+  token refresh rotates (old dies); logout-all password-confirmed;
+  account deletion anonymizes PII but retains ledger rows, privileged
+  accounts blocked; `.well-known` link files are TODO placeholders.
   Reference-data
   definitions shared web+API: `app/Modules/Admin/ReferenceDataDefinitions.php`;
   admin mutations go through `AdminManagementService` (audited).

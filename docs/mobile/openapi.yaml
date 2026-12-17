@@ -1,0 +1,215 @@
+openapi: 3.1.0
+info:
+  title: ASK ASTRO API (mobile core)
+  version: v1
+  description: >
+    Curated core endpoints for the Flutter app, verified against
+    routes/api.php in Phase 12. Full inventory: api-contract.md.
+    Envelope: {success, data?, message?} / {success:false,error:{code,message,details?}}.
+    Money is integer paisa. This is not generated; keep in sync manually
+    until an OpenAPI generator is adopted.
+servers:
+  - url: https://{host}/api/v1
+    variables:
+      host: {default: example.com}
+security:
+  - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth: {type: http, scheme: bearer}
+  schemas:
+    Envelope:
+      type: object
+      properties:
+        success: {type: boolean}
+        data: {type: object}
+        message: {type: string}
+    Error:
+      type: object
+      properties:
+        success: {type: boolean, enum: [false]}
+        error:
+          type: object
+          properties:
+            code: {type: string}
+            message: {type: string}
+            details: {type: object}
+paths:
+  /health:
+    get: {security: [], summary: Health, responses: {'200': {description: OK}}}
+  /app/config:
+    get:
+      security: []
+      summary: Mobile bootstrap (version gate, maintenance, flags)
+      parameters:
+        - {name: platform, in: query, schema: {type: string, enum: [android, ios]}}
+        - {name: app_version, in: query, schema: {type: string}}
+      responses: {'200': {description: Config envelope}}
+  /app/version:
+    get: {security: [], summary: Alias of /app/config, responses: {'200': {description: OK}}}
+  /auth/register:
+    post:
+      security: []
+      summary: Register (returns user + token)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, password, password_confirmation]
+              properties:
+                name: {type: string}
+                email: {type: string, format: email}
+                password: {type: string, minLength: 8}
+                password_confirmation: {type: string}
+                phone: {type: string}
+                locale: {type: string, enum: [en, ne, hi]}
+                terms: {type: boolean}
+                device_name: {type: string}
+      responses: {'201': {description: Created}, '422': {description: Validation}}
+  /auth/login:
+    post:
+      security: []
+      summary: Login (MFA accounts need two_factor_code)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: {type: string}
+                password: {type: string}
+                device_name: {type: string}
+                two_factor_code: {type: string}
+      responses: {'200': {description: OK}, '401': {description: two_factor_required / bad credentials}}
+  /auth/me:
+    get: {summary: Current user, responses: {'200': {description: OK}}}
+  /auth/logout:
+    post: {summary: Revoke current token, responses: {'200': {description: OK}}}
+  /auth/token/refresh:
+    post: {summary: Rotate current token (old dies), responses: {'200': {description: New token}}}
+  /auth/logout-all:
+    post:
+      summary: Revoke all tokens + devices (password-confirmed)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [password], properties: {password: {type: string}}}
+      responses: {'200': {description: OK}}
+  /profile/account:
+    delete:
+      summary: Delete account (anonymize PII, retain ledger rows)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password, confirm]
+              properties:
+                password: {type: string}
+                confirm: {type: string, enum: [DELETE]}
+      responses: {'200': {description: Deleted}, '403': {description: Privileged account}}
+  /devices:
+    get: {summary: My native devices (no push tokens echoed), responses: {'200': {description: OK}}}
+    post:
+      summary: Register/update native device + push token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [device_id, platform]
+              properties:
+                device_id: {type: string}
+                platform: {type: string, enum: [android, ios]}
+                push_token: {type: [string, 'null']}
+                push_provider: {type: [string, 'null'], enum: [fcm, apns, null]}
+                app_version: {type: string}
+                build_number: {type: string}
+                os_version: {type: string}
+                device_model: {type: string}
+                locale: {type: string, enum: [en, ne, hi]}
+                timezone: {type: string}
+                notifications_enabled: {type: boolean}
+      responses: {'201': {description: Registered}}
+  /devices/{deviceId}:
+    parameters: [{name: deviceId, in: path, required: true, schema: {type: string}}]
+    put: {summary: Update own device, responses: {'200': {description: OK}, '404': {description: Not own/found}}}
+    delete: {summary: Unregister own device, responses: {'200': {description: OK}, '404': {description: Not own/found}}}
+  /astrologers:
+    get:
+      security: []
+      summary: Marketplace search
+      parameters:
+        - {name: q, in: query, schema: {type: string}}
+        - {name: online, in: query, schema: {type: integer, enum: [0, 1]}}
+        - {name: page, in: query, schema: {type: integer}}
+        - {name: per_page, in: query, schema: {type: integer}}
+      responses: {'200': {description: Cards + pagination}}
+  /astrologers/{slug}:
+    get:
+      security: []
+      summary: Astrologer detail + reviews + next slots
+      parameters: [{name: slug, in: path, required: true, schema: {type: string}}]
+      responses: {'200': {description: OK}, '404': {description: Not available}}
+  /wallet:
+    get: {summary: Balances (paisa), providers, coin packages, responses: {'200': {description: OK}}}
+  /wallet/recharge:
+    post:
+      summary: Initiate recharge (credit only via webhook/status lookup)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [provider, idempotency_key]
+              properties:
+                provider: {type: string, enum: [esewa, khalti, fonepay, connectips, manual, stripe]}
+                amount_paisa: {type: integer}
+                coin_package_id: {type: integer}
+                idempotency_key: {type: string}
+      responses: {'201': {description: Payment + initiation}, '503': {description: provider_not_configured}}
+  /wallet/payments/{uuid}:
+    get:
+      summary: Payment status (poll after gateway return)
+      parameters: [{name: uuid, in: path, required: true, schema: {type: string}}]
+      responses: {'200': {description: OK}}
+  /panchang:
+    get:
+      security: []
+      summary: Calculated panchang (defaults Kathmandu)
+      parameters:
+        - {name: date, in: query, schema: {type: string, format: date}}
+        - {name: latitude, in: query, schema: {type: number}}
+        - {name: longitude, in: query, schema: {type: number}}
+        - {name: timezone, in: query, schema: {type: string}}
+      responses: {'200': {description: OK}}
+  /birth-profiles:
+    get: {summary: My birth profiles, responses: {'200': {description: OK}}}
+    post: {summary: Create birth profile, responses: {'201': {description: Created}}}
+  /kundli:
+    post:
+      summary: Generate kundli for a birth profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [profile_id]
+              properties:
+                profile_id: {type: integer}
+                chart_style: {type: string, enum: [north, south]}
+      responses: {'201': {description: Report}, '422': {description: insufficient_balance}}
+  /consultations:
+    get: {summary: My consultations, responses: {'200': {description: OK}}}
+    post: {summary: Start consultation, responses: {'201': {description: Created}}}
+  /notifications:
+    get: {summary: In-app notifications, responses: {'200': {description: OK}}}

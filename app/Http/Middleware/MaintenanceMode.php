@@ -22,7 +22,7 @@ class MaintenanceMode
         'login', 'logout', 'locale.update', 'offline',
         'password.request', 'password.email', 'password.reset', 'password.update',
         'verification.notice', 'verification.verify', 'verification.send',
-        'manifest', 'api.v1.health',
+        'manifest', 'api.v1.health', 'api.v1.app.config', 'api.v1.app.version',
         'api.v1.auth.login', 'api.v1.auth.forgot-password', 'api.v1.auth.reset-password',
     ];
 

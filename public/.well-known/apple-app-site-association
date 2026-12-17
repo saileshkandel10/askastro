@@ -1,0 +1,12 @@
+{
+  "_comment": "TODO(Phase 12): replace TEAMID with the Apple Developer Team ID and confirm bundle ID com.askastro.app before App Store submission. Until then universal links will NOT verify — this file is a placeholder.",
+  "applinks": {
+    "apps": [],
+    "details": [
+      {
+        "appID": "TODO_TEAMID.com.askastro.app",
+        "paths": ["/astrologers/*", "/e-puja/*", "/shop/*", "/courses/*", "/blog/*", "/live/*", "/pages/*"]
+      }
+    ]
+  }
+}

@@ -295,6 +295,13 @@ return [
         'courses.signed_url_minutes' => 60,
         'courses.terms_version' => '1.0',
         'courses.terms_text' => '',
+        'mobile.min_supported_version_android' => '1.0.0',
+        'mobile.min_supported_version_ios' => '1.0.0',
+        'mobile.latest_version_android' => '1.0.0',
+        'mobile.latest_version_ios' => '1.0.0',
+        'mobile.android_store_url' => '',
+        'mobile.ios_store_url' => '',
+        'mobile.force_update_message' => '',
     ],
 
     /* Version recorded with terms/privacy consent rows. */

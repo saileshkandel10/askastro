@@ -33,6 +33,7 @@ class DatabaseSeeder extends Seeder
             CoursesSeeder::class,
             Phase10Seeder::class,
             Phase11Seeder::class,
+            Phase12Seeder::class,
         ]);
     }
 }
