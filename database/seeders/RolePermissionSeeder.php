@@ -75,6 +75,7 @@ class RolePermissionSeeder extends Seeder
             'consultations.billing.view', 'consultations.adjust', 'gifts.admin.view',
             'puja.bookings.view', 'puja.refunds.manage', 'puja.reports.view',
             'shop.orders.view', 'shop.refunds.manage', 'shop.reports.view',
+            'courses.enrollments.view', 'courses.refunds.manage', 'courses.reports.view',
         ],
         'support_agent' => [
             'dashboard.admin.view', 'users.view', 'audit-logs.view', 'astrologers.view',
@@ -83,6 +84,7 @@ class RolePermissionSeeder extends Seeder
             'live.moderate', 'live.admin.view',
             'puja.bookings.view', 'puja.providers.view', 'puja.disputes.resolve',
             'shop.orders.view', 'shop.vendors.view', 'shop.returns.manage',
+            'courses.instructors.view', 'courses.enrollments.view', 'courses.reviews.moderate',
         ],
         'content_manager' => [
             'dashboard.admin.view',
@@ -92,13 +94,14 @@ class RolePermissionSeeder extends Seeder
             'horoscope.view', 'horoscope.create', 'horoscope.update', 'horoscope.delete',
             'stories.moderate', 'stories.admin.view', 'puja.catalog.manage',
             'shop.catalog.manage', 'shop.coupons.manage',
+            'courses.catalog.manage', 'courses.reviews.moderate',
             'profile.view', 'profile.update',
         ],
-        'astrologer' => ['dashboard.view', 'profile.view', 'profile.update', 'astrology.use', 'ai.use', 'live.host', 'stories.create', 'puja.book', 'shop.buy'],
-        'puja_provider' => ['dashboard.view', 'profile.view', 'profile.update', 'astrology.use', 'ai.use', 'puja.book', 'puja.provider.operate', 'shop.buy'],
-        'shop_vendor' => ['dashboard.view', 'profile.view', 'profile.update', 'astrology.use', 'ai.use', 'puja.book', 'shop.buy', 'shop.vendor.operate'],
-        'instructor' => ['dashboard.view', 'profile.view', 'profile.update', 'astrology.use', 'ai.use', 'puja.book', 'shop.buy'],
-        'customer' => ['profile.view', 'profile.update', 'astrology.use', 'ai.use', 'puja.book', 'shop.buy'],
+        'astrologer' => ['dashboard.view', 'profile.view', 'profile.update', 'astrology.use', 'ai.use', 'live.host', 'stories.create', 'puja.book', 'shop.buy', 'courses.learn'],
+        'puja_provider' => ['dashboard.view', 'profile.view', 'profile.update', 'astrology.use', 'ai.use', 'puja.book', 'puja.provider.operate', 'shop.buy', 'courses.learn'],
+        'shop_vendor' => ['dashboard.view', 'profile.view', 'profile.update', 'astrology.use', 'ai.use', 'puja.book', 'shop.buy', 'shop.vendor.operate', 'courses.learn'],
+        'instructor' => ['dashboard.view', 'profile.view', 'profile.update', 'astrology.use', 'ai.use', 'puja.book', 'shop.buy', 'courses.learn', 'courses.instructor.operate'],
+        'customer' => ['profile.view', 'profile.update', 'astrology.use', 'ai.use', 'puja.book', 'shop.buy', 'courses.learn'],
     ];
 
     public function run(): void

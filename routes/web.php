@@ -58,6 +58,10 @@ use App\Http\Controllers\Web\Puja\PujaProviderController;
 use App\Http\Controllers\Web\Shop\AdminShopController;
 use App\Http\Controllers\Web\Shop\ShopController;
 use App\Http\Controllers\Web\Shop\ShopOrderController;
+use App\Http\Controllers\Web\Courses\AdminCourseController;
+use App\Http\Controllers\Web\Courses\CourseController;
+use App\Http\Controllers\Web\Courses\InstructorController;
+use App\Http\Controllers\Web\Courses\LearningController;
 use App\Http\Controllers\Web\Shop\ShopVendorController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -110,6 +114,15 @@ Route::delete('/shop/cart/items/{variant}', [ShopController::class, 'removeCartI
 Route::post('/shop/cart/coupon', [ShopController::class, 'applyCoupon'])->middleware('throttle:30,1')->name('shop.cart.coupon');
 Route::get('/shop/{slug}', [ShopController::class, 'show'])
     ->where('slug', '(?!cart$|checkout$|orders$|vendor$|wishlist$)[a-z0-9-]+')->name('shop.show');
+
+
+// Phase 9 Courses/LMS: public catalog, certificate verification, signed lesson files.
+Route::get('/courses', [CourseController::class, 'index'])->name('courses.index');
+Route::get('/courses/certificates/verify/{code}', [CourseController::class, 'verifyCertificate'])->name('courses.certificates.verify');
+Route::get('/courses/lessons/{lesson}/file', [CourseController::class, 'lessonFile'])
+    ->whereNumber('lesson')->middleware('signed')->name('courses.lessons.file');
+Route::get('/courses/{slug}', [CourseController::class, 'show'])
+    ->where('slug', '(?!my-learning$|instructor$|learn$|certificates$|lessons$)[a-z0-9-]+')->name('courses.show');
 
 // Payment provider browser return: signature + status lookup decide credit.
 Route::get('/payments/return/{provider}', [WalletController::class, 'paymentReturn'])->name('payments.return');
@@ -342,6 +355,46 @@ Route::middleware('auth')->group(function () {
                 Route::post('/sub-orders/{uuid}/collect-cod', [ShopVendorController::class, 'collectCod'])->name('sub-orders.collect-cod');
                 Route::post('/payout-methods', [ShopVendorController::class, 'storePayoutMethod'])->name('payout-methods.store');
                 Route::post('/withdraw', [ShopVendorController::class, 'withdraw'])->name('withdraw');
+            });
+        });
+
+
+        // Phase 9 Courses: student learning + instructor area.
+        Route::middleware('permission:courses.learn')->group(function () {
+            Route::post('/courses/{slug}/enroll', [LearningController::class, 'enroll'])->middleware('throttle:30,1')->name('courses.enroll');
+            Route::get('/courses/my-learning', [LearningController::class, 'myLearning'])->name('courses.my-learning');
+            Route::get('/courses/learn/{slug}', [LearningController::class, 'learn'])->name('courses.learn');
+            Route::post('/courses/lessons/{lesson}/progress', [LearningController::class, 'progress'])->whereNumber('lesson')->middleware('throttle:120,1')->name('courses.lessons.progress');
+            Route::post('/courses/lessons/{lesson}/quiz-attempt', [LearningController::class, 'attemptQuiz'])->whereNumber('lesson')->middleware('throttle:30,1')->name('courses.lessons.quiz-attempt');
+            Route::post('/courses/lessons/{lesson}/assignment', [LearningController::class, 'submitAssignment'])->whereNumber('lesson')->middleware('throttle:30,1')->name('courses.lessons.assignment');
+            Route::post('/courses/{slug}/review', [LearningController::class, 'review'])->name('courses.review');
+            Route::post('/courses/enrollments/{uuid}/refund', [LearningController::class, 'refund'])->name('courses.enrollments.refund');
+            Route::get('/courses/certificates/{uuid}/pdf', [LearningController::class, 'certificatePdf'])->name('courses.certificates.pdf');
+        });
+        Route::prefix('courses/instructor')->name('courses.instructor.')->group(function () {
+            Route::get('/apply', [InstructorController::class, 'apply'])->name('apply');
+            Route::put('/apply', [InstructorController::class, 'updateApplication'])->name('apply.update');
+            Route::post('/apply/submit', [InstructorController::class, 'submitApplication'])->name('apply.submit');
+            Route::post('/apply/documents', [InstructorController::class, 'storeDocument'])->name('documents.store');
+            Route::delete('/apply/documents/{document}', [InstructorController::class, 'destroyDocument'])->whereNumber('document')->name('documents.destroy');
+            Route::get('/apply/documents/{document}/download', [InstructorController::class, 'downloadDocument'])->whereNumber('document')->name('documents.download');
+            Route::middleware('permission:courses.instructor.operate')->group(function () {
+                Route::get('/', [InstructorController::class, 'dashboard'])->name('dashboard');
+                Route::post('/courses', [InstructorController::class, 'storeCourse'])->name('courses.store');
+                Route::put('/courses/{course}', [InstructorController::class, 'updateCourse'])->whereNumber('course')->name('courses.update');
+                Route::post('/courses/{course}/thumbnail', [InstructorController::class, 'uploadThumbnail'])->whereNumber('course')->name('courses.thumbnail');
+                Route::post('/courses/{course}/trailer', [InstructorController::class, 'uploadTrailer'])->whereNumber('course')->name('courses.trailer');
+                Route::post('/courses/{course}/transition', [InstructorController::class, 'transitionCourse'])->whereNumber('course')->name('courses.transition');
+                Route::post('/courses/{course}/sections', [InstructorController::class, 'storeSection'])->whereNumber('course')->name('sections.store');
+                Route::put('/sections/{section}', [InstructorController::class, 'updateSection'])->whereNumber('section')->name('sections.update');
+                Route::delete('/sections/{section}', [InstructorController::class, 'destroySection'])->whereNumber('section')->name('sections.destroy');
+                Route::post('/courses/{course}/lessons', [InstructorController::class, 'storeLesson'])->whereNumber('course')->name('lessons.store');
+                Route::put('/lessons/{lesson}', [InstructorController::class, 'updateLesson'])->whereNumber('lesson')->name('lessons.update');
+                Route::delete('/lessons/{lesson}', [InstructorController::class, 'destroyLesson'])->whereNumber('lesson')->name('lessons.destroy');
+                Route::post('/submissions/{uuid}/grade', [InstructorController::class, 'gradeSubmission'])->name('submissions.grade');
+                Route::get('/submissions/{uuid}/file', [InstructorController::class, 'downloadSubmissionFile'])->name('submissions.file');
+                Route::post('/payout-methods', [InstructorController::class, 'storePayoutMethod'])->name('payout-methods.store');
+                Route::post('/withdraw', [InstructorController::class, 'withdraw'])->name('withdraw');
             });
         });
 
@@ -720,6 +773,33 @@ Route::middleware('auth')->group(function () {
                         ->middleware('permission:shop.settings.manage')->name('settings.update');
                     Route::put('/variants/{variant}/inventory', [AdminShopController::class, 'adjustInventory'])->whereNumber('variant')
                         ->middleware('permission:shop.orders.manage')->name('variants.inventory');
+                });
+
+
+                // Phase 9 Courses admin.
+                Route::prefix('courses')->name('courses.')->group(function () {
+                    Route::get('/', [AdminCourseController::class, 'index'])
+                        ->middleware('permission:courses.reports.view')->name('index');
+                    Route::get('/instructors', [AdminCourseController::class, 'instructors'])
+                        ->middleware('permission:courses.instructors.view')->name('instructors');
+                    Route::post('/instructors/{instructor}/review', [AdminCourseController::class, 'reviewInstructor'])->whereNumber('instructor')
+                        ->middleware('permission:courses.instructors.review')->name('instructors.review');
+                    Route::put('/instructors/{instructor}/commission', [AdminCourseController::class, 'instructorCommission'])->whereNumber('instructor')
+                        ->middleware('permission:courses.settings.manage')->name('instructors.commission');
+                    Route::post('/courses/{course}/review', [AdminCourseController::class, 'reviewCourse'])->whereNumber('course')
+                        ->middleware('permission:courses.catalog.manage')->name('courses.review');
+                    Route::post('/categories', [AdminCourseController::class, 'storeCategory'])
+                        ->middleware('permission:courses.catalog.manage')->name('categories.store');
+                    Route::put('/categories/{category}', [AdminCourseController::class, 'updateCategory'])->whereNumber('category')
+                        ->middleware('permission:courses.catalog.manage')->name('categories.update');
+                    Route::delete('/categories/{category}', [AdminCourseController::class, 'destroyCategory'])->whereNumber('category')
+                        ->middleware('permission:courses.catalog.manage')->name('categories.destroy');
+                    Route::post('/enrollments/{uuid}/refund', [AdminCourseController::class, 'refundEnrollment'])
+                        ->middleware('permission:courses.refunds.manage')->name('enrollments.refund');
+                    Route::post('/reviews/{review}/moderate', [AdminCourseController::class, 'moderateReview'])->whereNumber('review')
+                        ->middleware('permission:courses.reviews.moderate')->name('reviews.moderate');
+                    Route::put('/settings', [AdminCourseController::class, 'updateSettings'])
+                        ->middleware('permission:courses.settings.manage')->name('settings.update');
                 });
 
                 // Any-of permission check lives in the controller (ai/live/stories admin).

@@ -30,6 +30,7 @@ class DatabaseSeeder extends Seeder
             StoriesSeeder::class,
             PujaSeeder::class,
             ShopSeeder::class,
+            CoursesSeeder::class,
         ]);
     }
 }

@@ -155,6 +155,16 @@ return [
         'shop.coupons.manage' => ['shop', 'Manage AstroShop coupons'],
         'shop.reports.view' => ['shop', 'View AstroShop reports'],
         'shop.settings.manage' => ['shop', 'Manage AstroShop commission/shipping/COD settings'],
+        'courses.learn' => ['courses', 'Enroll in and learn from courses'],
+        'courses.instructor.operate' => ['courses', 'Operate as an approved course instructor'],
+        'courses.catalog.manage' => ['courses', 'Manage course categories and review courses'],
+        'courses.instructors.view' => ['courses', 'View instructor applications and KYC'],
+        'courses.instructors.review' => ['courses', 'Review instructor applications'],
+        'courses.enrollments.view' => ['courses', 'View course enrollments'],
+        'courses.refunds.manage' => ['courses', 'Issue course refunds'],
+        'courses.reviews.moderate' => ['courses', 'Moderate course reviews'],
+        'courses.reports.view' => ['courses', 'View course reports'],
+        'courses.settings.manage' => ['courses', 'Manage course commission/refund settings'],
     ],
 
     /*
@@ -259,6 +269,14 @@ return [
         'shop.earning_settlement_days' => 7,
         'shop.terms_version' => '1.0',
         'shop.terms_text' => '',
+        'courses.enabled' => true,
+        'courses.commission_percent' => 30,
+        'courses.refund_window_days' => 7,
+        'courses.refund_max_progress_percent' => 20,
+        'courses.earning_settlement_days' => 7,
+        'courses.signed_url_minutes' => 60,
+        'courses.terms_version' => '1.0',
+        'courses.terms_text' => '',
     ],
 
     /* Version recorded with terms/privacy consent rows. */

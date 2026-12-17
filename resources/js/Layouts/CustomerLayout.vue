@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue';
-import { Bot, CalendarDays, Flame, Gift, Heart, HeartHandshake, LayoutDashboard, MapPin, MessageCircle, MonitorSmartphone, MoonStar, Package, Radio, ShieldCheck, ShoppingBag, Sparkles, SunMoon, UserRound, Wallet } from 'lucide-vue-next';
+import { Bot, CalendarDays, GraduationCap, Flame, Gift, Heart, HeartHandshake, LayoutDashboard, MapPin, MessageCircle, MonitorSmartphone, MoonStar, Package, Radio, ShieldCheck, ShoppingBag, Sparkles, SunMoon, UserRound, Wallet } from 'lucide-vue-next';
 import { useI18n } from 'vue-i18n';
 import DashboardShell from '@/Components/DashboardShell.vue';
 import { usePermissions } from '@/composables/permissions';
@@ -30,11 +30,17 @@ const navItems = computed(() => {
         { href: '/shop/orders', label: t('app.shop.my_orders'), icon: Package, active: props.active === 'shop-orders' },
         { href: '/shop/wishlist', label: t('app.shop.wishlist'), icon: Heart, active: props.active === 'shop-wishlist' },
         { href: '/shop/vendor/apply', label: t('app.shop.become_vendor'), icon: ShoppingBag, active: props.active === 'shop-vendor-apply' },
+        { href: '/courses', label: t('app.courses.nav'), icon: GraduationCap, active: props.active === 'courses' },
+        { href: '/courses/my-learning', label: t('app.courses.my_learning'), icon: GraduationCap, active: props.active === 'courses-my-learning' },
+        { href: '/courses/instructor/apply', label: t('app.courses.become_instructor'), icon: GraduationCap, active: props.active === 'courses-instructor-apply' },
         { href: '/astrologer/apply', label: t('app.astrologer.become'), icon: MoonStar, active: props.active === 'apply' },
         { href: '/profile', label: t('app.nav.profile'), icon: UserRound, active: props.active === 'profile' },
         { href: '/profile/addresses', label: t('app.nav.addresses'), icon: MapPin, active: props.active === 'addresses' },
         { href: '/profile/devices', label: t('app.nav.devices'), icon: MonitorSmartphone, active: props.active === 'devices' },
     ];
+    if (can('courses.instructor.operate')) {
+        items.push({ href: '/courses/instructor', label: t('app.courses.instructor.dashboard'), icon: GraduationCap, active: props.active === 'courses-instructor' });
+    }
     if (can('shop.vendor.operate')) {
         items.push({ href: '/shop/vendor', label: t('app.shop.vendor.dashboard'), icon: ShoppingBag, active: props.active === 'shop-vendor' });
     }

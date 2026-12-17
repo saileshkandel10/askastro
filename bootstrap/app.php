@@ -11,6 +11,7 @@ use App\Modules\Consultations\Exceptions\AgoraNotConfiguredException;
 use App\Modules\Consultations\Exceptions\ConsultationStateException;
 use App\Modules\Finance\Exceptions\InsufficientFundsException;
 use App\Modules\Puja\Exceptions\PujaException;
+use App\Modules\Courses\Exceptions\CourseException;
 use App\Modules\Shop\Exceptions\ShopException;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
@@ -73,6 +74,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 $e instanceof InsufficientFundsException => [422, 'insufficient_funds', __('app.consultation.insufficient_balance'), null],
                 $e instanceof PujaException => [$e->status, $e->errorCode, $e->getMessage(), null],
                 $e instanceof ShopException => [$e->status, $e->errorCode, $e->getMessage(), null],
+                $e instanceof CourseException => [$e->status, $e->errorCode, $e->getMessage(), null],
                 $e instanceof AgoraNotConfiguredException => [503, 'agora_not_configured', __('app.consultation.agora_not_configured'), null],
                 $e instanceof AuthenticationException => [401, 'unauthenticated', __('auth.unauthorized'), null],
                 $e instanceof AuthorizationException => [403, 'forbidden', $e->getMessage() ?: __('auth.unauthorized'), null],

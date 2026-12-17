@@ -1,6 +1,7 @@
 # ASK ASTRO — Agent Notes
 
 Read `docs/MASTER_INSTRUCTIONS.md` and `docs/IMPLEMENTATION_PLAN.md` before any phase work.
+Phase 9 status/Courses rules/run commands: `docs/PHASE_9.md`.
 Phase 8 status/AstroShop rules/run commands: `docs/PHASE_8.md`.
 Phase 7 status/e-Puja rules/run commands: `docs/PHASE_7.md`. Phase 6 status/AI+live credentials/run commands: `docs/PHASE_6.md`.
 Phase 5 status/provider decision/accuracy/run commands: `docs/PHASE_5.md`
@@ -23,7 +24,7 @@ panel — keep it that way for new modules (shared services/requests, envelope, 
 - Fixed stack: Laravel 13, PHP 8.3+, Vue 3 + Inertia, Tailwind, MySQL 8, Redis, Sanctum,
   Reverb, Horizon, PWA, Pest, versioned REST API (`/api/v1`), Lucide icons. No Filament.
 - Modular monolith: domain code in `app/Modules/{Identity,Settings,Audit,Admin,Platform,
-  Notifications,Localization,Astrologers,Finance,Consultations,Astrology,Ai,Live,Stories,Puja,Shop}` with services; controllers stay thin.
+  Notifications,Localization,Astrologers,Finance,Consultations,Astrology,Ai,Live,Stories,Puja,Shop,Courses}` with services; controllers stay thin.
   Consultation lifecycle/billing are server-controlled (`ConsultationService`/
   `ConsultationBillingService`); Agora certificate server-side only, short-lived tokens.
   Astrology calculations stay server-side behind `AstrologyProviderInterface`; the
@@ -44,6 +45,16 @@ panel — keep it that way for new modules (shared services/requests, envelope, 
   snapshots, wallet hold at payment -> capture on customer confirm/auto-confirm
   after dispute window, tiered cancellation release/capture, post-capture
   refund clawback via Finance; provider double-booking prevented under lock.
+  Courses (`app/Modules/Courses`): LMS; seeded category names only, no fake
+  courses; instructor role on approval only, KYC private disk, payout
+  encrypted/masked; course review draft/submitted/under_review/
+  changes_requested/approved/rejected/published/unpublished, published edits
+  re-enter review (enrolled keep access); enrollment wallet ledger with
+  commission snapshot instructor>category>global, instructor pending
+  earnings, idempotent; quiz answers server-side only; private lesson files
+  via signed expiring URLs + access re-check + range streaming (no DRM
+  claim), external YouTube/Vimeo embeds not access-controlled; certificates
+  with verification code + public verify; policy refunds claw back earnings.
   AstroShop (`app/Modules/Shop`): multi-vendor commerce; seeded category names
   + provinces only, no fake products, disclaimer fields, no authenticity/healing
   claims; vendor role on approval only, KYC private disk, payout encrypted/masked;
