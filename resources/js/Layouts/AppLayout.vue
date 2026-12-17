@@ -1,4 +1,5 @@
 <script setup>
+import PwaPrompts from '@/Components/PwaPrompts.vue';
 import { computed, ref, watch } from 'vue';
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { LayoutDashboard, LogIn, LogOut, Menu, MoonStar, ShieldCheck, UserPlus, X } from 'lucide-vue-next';
@@ -171,4 +172,5 @@ function logout() {
             </div>
         </footer>
     </div>
+    <PwaPrompts />
 </template>

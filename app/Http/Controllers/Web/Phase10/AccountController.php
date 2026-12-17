@@ -2,6 +2,7 @@
 namespace App\Http\Controllers\Web\Phase10;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Platform\Services\PublicDataCache;
 use App\Modules\Finance\Exceptions\InsufficientFundsException;
 use App\Modules\Marketing\Exceptions\MarketingException;
 use App\Modules\Marketing\Models\Membership;
@@ -114,7 +115,7 @@ class AccountController extends Controller
             ->with('category')->latest('id')->paginate(20);
         return Inertia::render('Support/Index', [
             'tickets' => collect($tickets->items())->map(fn ($t) => SupportService::present($t, full: false))->all(),
-            'categories' => SupportCategory::query()->where('is_active', true)->orderBy('sort_order')->get()
+            'categories' => PublicDataCache::supportCategories()
                 ->map(fn ($c) => ['id' => $c->id, 'slug' => $c->slug, 'name' => $c->localized('name')])->all(),
         ]);
     }
@@ -127,7 +128,7 @@ class AccountController extends Controller
             'message' => ['required', 'string', 'max:5000'],
             'priority' => ['nullable', 'in:low,normal,high,urgent'],
             'attachments' => ['nullable', 'array', 'max:5'],
-            'attachments.*' => ['file', 'max:10240'],
+            'attachments.*' => ['file', 'mimes:jpg,jpeg,png,webp,pdf,txt', 'max:10240'],
         ]);
         $ticket = $this->support->createTicket($request->user(), [...$data, 'source' => 'web'],
             $request->file('attachments') ?? []);
@@ -150,7 +151,7 @@ class AccountController extends Controller
         $data = $request->validate([
             'message' => ['required', 'string', 'max:5000'],
             'attachments' => ['nullable', 'array', 'max:5'],
-            'attachments.*' => ['file', 'max:10240'],
+            'attachments.*' => ['file', 'mimes:jpg,jpeg,png,webp,pdf,txt', 'max:10240'],
         ]);
         $this->support->reply($request->user(), $ticket, $data['message'], false, $request->file('attachments') ?? []);
         return $this->ok($request, ['ticket' => SupportService::present($ticket->fresh(['category','messages.attachments','messages.user']))],
@@ -207,11 +208,20 @@ class AccountController extends Controller
     public function pushSubscribe(Request $request)
     {
         $data = $request->validate([
-            'endpoint' => ['required', 'url', 'max:2000'],
-            'keys' => ['nullable', 'array'],
+            'endpoint' => ['required', 'url', 'max:2000', 'starts_with:https://'],
+            'keys' => ['required', 'array'],
+            'keys.p256dh' => ['required', 'string', 'max:255'],
+            'keys.auth' => ['required', 'string', 'max:255'],
         ]);
         $sub = $this->notifications->subscribePush($request->user(), $data['endpoint'], $data['keys'] ?? null, $request->userAgent());
         return response()->json(['success' => true, 'data' => ['id' => $sub->id]], 201);
+    }
+
+    public function pushUnsubscribe(Request $request)
+    {
+        $data = $request->validate(['endpoint' => ['required', 'url', 'max:2000']]);
+        $removed = $this->notifications->unsubscribePush($request->user(), $data['endpoint']);
+        return response()->json(['success' => true, 'data' => ['removed' => $removed]]);
     }
 
     public function markNotificationRead(Request $request, string $id)

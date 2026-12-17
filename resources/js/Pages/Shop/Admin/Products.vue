@@ -36,7 +36,7 @@ function filterStatus(event) {
         <div class="mt-6 space-y-3">
             <AppCard v-for="product in products" :key="product.id">
                 <div class="flex flex-wrap items-center gap-3">
-                    <img v-if="product.images?.length" :src="product.images[0].url" :alt="product.name" class="h-14 w-16 rounded-control object-cover" />
+                    <img v-if="product.images?.length" :src="product.images[0].url" :alt="product.name" class="h-14 w-16 rounded-control object-cover"  loading="lazy" decoding="async" />
                     <div class="min-w-0 flex-1">
                         <p class="font-semibold text-navy-900">{{ product.name }}</p>
                         <p class="text-xs text-navy-500">{{ product.vendor?.shop_name }} · {{ product.category?.name }} · {{ product.variants.map((v) => `${v.sku} (${v.available_quantity})`).join(', ') }}</p>

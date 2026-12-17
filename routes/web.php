@@ -40,6 +40,8 @@ use App\Http\Controllers\Web\Auth\OtpController;
 use App\Http\Controllers\Web\Auth\PasswordResetController;
 use App\Http\Controllers\Web\Auth\RegisteredUserController;
 use App\Http\Controllers\Web\Auth\SocialLoginController;
+use App\Http\Controllers\Web\Auth\TwoFactorChallengeController;
+use App\Http\Controllers\Web\Profile\SecurityController;
 use App\Http\Controllers\Web\Consultations\ChatController as ConsultationChatController;
 use App\Http\Controllers\Web\Consultations\ConsultationController;
 use App\Http\Controllers\Web\DashboardController;
@@ -114,7 +116,7 @@ Route::get('/shop/cart', [ShopController::class, 'cart'])->name('shop.cart');
 Route::post('/shop/cart/items', [ShopController::class, 'addCartItem'])->middleware('throttle:60,1')->name('shop.cart.items.store');
 Route::put('/shop/cart/items', [ShopController::class, 'updateCartItem'])->middleware('throttle:60,1')->name('shop.cart.items.update');
 Route::delete('/shop/cart/items/{variant}', [ShopController::class, 'removeCartItem'])->whereNumber('variant')->name('shop.cart.items.destroy');
-Route::post('/shop/cart/coupon', [ShopController::class, 'applyCoupon'])->middleware('throttle:30,1')->name('shop.cart.coupon');
+Route::post('/shop/cart/coupon', [ShopController::class, 'applyCoupon'])->middleware('throttle:20,1')->name('shop.cart.coupon');
 Route::get('/shop/{slug}', [ShopController::class, 'show'])
     ->where('slug', '(?!cart$|checkout$|orders$|vendor$|wishlist$)[a-z0-9-]+')->name('shop.show');
 
@@ -171,6 +173,12 @@ Route::middleware('guest')->group(function () {
     // OTP login page: 503 until a real provider is configured + flag on.
     Route::get('/login/otp', [OtpController::class, 'create'])->name('otp.login');
 
+    // Phase 11 MFA login challenge (pending user in session).
+    Route::get('/login/two-factor', [TwoFactorChallengeController::class, 'create'])
+        ->name('two-factor.challenge');
+    Route::post('/login/two-factor', [TwoFactorChallengeController::class, 'store'])
+        ->middleware('throttle:two-factor')->name('two-factor.verify');
+
     // Social login: 503 until adapter + credentials configured + flag on.
     Route::get('/auth/social/{provider}/redirect', [SocialLoginController::class, 'redirect'])
         ->name('social.redirect');
@@ -203,7 +211,7 @@ Route::middleware('auth')->group(function () {
         // Phase 10 account: membership, referrals, support, notifications.
         Route::post('/membership/purchase', [Phase10AccountController::class, 'purchaseMembership'])->middleware('throttle:30,1')->name('membership.purchase');
         Route::post('/membership/{uuid}/cancel', [Phase10AccountController::class, 'cancelMembership'])->name('membership.cancel');
-        Route::post('/coupons/quote', [Phase10AccountController::class, 'couponQuote'])->middleware('throttle:60,1')->name('coupons.quote');
+        Route::post('/coupons/quote', [Phase10AccountController::class, 'couponQuote'])->middleware('throttle:20,1')->name('coupons.quote');
         Route::get('/referrals', [Phase10AccountController::class, 'referralsPage'])->name('referrals.index');
         Route::get('/support', [Phase10AccountController::class, 'supportIndex'])->name('support.index');
         Route::post('/support', [Phase10AccountController::class, 'supportStore'])->middleware('throttle:20,1')->name('support.store');
@@ -214,6 +222,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/notifications', [Phase10AccountController::class, 'notificationPrefs'])->name('notifications.index');
         Route::put('/notifications/preferences', [Phase10AccountController::class, 'updateNotificationPrefs'])->name('notifications.preferences');
         Route::post('/notifications/push-subscribe', [Phase10AccountController::class, 'pushSubscribe'])->middleware('throttle:30,1')->name('notifications.push');
+        Route::post('/notifications/push-unsubscribe', [Phase10AccountController::class, 'pushUnsubscribe'])->middleware('throttle:30,1')->name('notifications.push.unsubscribe');
         Route::post('/notifications/{id}/read', [Phase10AccountController::class, 'markNotificationRead'])->name('notifications.read');
 
 
@@ -227,6 +236,16 @@ Route::middleware('auth')->group(function () {
             Route::put('/addresses/{address}', [ProfileController::class, 'updateAddress'])->name('addresses.update');
             Route::delete('/addresses/{address}', [ProfileController::class, 'destroyAddress'])->name('addresses.destroy');
             Route::put('/consents', [ProfileController::class, 'updateConsents'])->name('consents.update');
+
+            Route::get('/security', [SecurityController::class, 'show'])->name('security');
+            Route::post('/security/mfa/enroll', [SecurityController::class, 'enroll'])
+                ->middleware('throttle:two-factor')->name('security.mfa.enroll');
+            Route::post('/security/mfa/confirm', [SecurityController::class, 'confirm'])
+                ->middleware('throttle:two-factor')->name('security.mfa.confirm');
+            Route::post('/security/mfa/disable', [SecurityController::class, 'disable'])
+                ->middleware('throttle:two-factor')->name('security.mfa.disable');
+            Route::post('/security/mfa/recovery-codes', [SecurityController::class, 'regenerateRecoveryCodes'])
+                ->middleware('throttle:two-factor')->name('security.mfa.recovery');
 
             Route::get('/devices', [DeviceController::class, 'index'])->name('devices');
             Route::delete('/devices/{device}', [DeviceController::class, 'destroy'])->name('devices.destroy');
@@ -468,7 +487,7 @@ Route::middleware('auth')->group(function () {
         // Permission-based admin area: staff roles holding
         // dashboard.admin.view (finance/support/content) can enter;
         // each route keeps its own granular permission.
-        Route::middleware('permission:dashboard.admin.view')
+        Route::middleware(['permission:dashboard.admin.view', 'mfa.enrolled'])
             ->prefix('admin')->name('admin.')->group(function () {
                 Route::get('/', AdminDashboardController::class)->name('dashboard');
 

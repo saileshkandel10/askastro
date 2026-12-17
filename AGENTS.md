@@ -1,6 +1,8 @@
 # ASK ASTRO — Agent Notes
 
 Read `docs/MASTER_INSTRUCTIONS.md` and `docs/IMPLEMENTATION_PLAN.md` before any phase work.
+Phase 11 status/PWA-push-performance-security-production rules/run commands: `docs/PHASE_11.md`
+(readiness blockers: `docs/PRODUCTION_READINESS.md`, ops: `docs/PRODUCTION.md`).
 Phase 10 status/CMS-SEO-marketing-support rules/run commands: `docs/PHASE_10.md`.
 Phase 9 status/Courses rules/run commands: `docs/PHASE_9.md`.
 Phase 8 status/AstroShop rules/run commands: `docs/PHASE_8.md`.
@@ -77,6 +79,16 @@ panel — keep it that way for new modules (shared services/requests, envelope, 
   charge. Notifications delivery logs honest skipped_unconfigured (never
   fake sent; push has no sender library yet); support internal notes never
   reach customers; analytics real DB queries only.
+  PWA/security (Phase 11): SW cache denylist in `config/pwa.php` must
+  mirror `public/sw.js` (never cache api/admin/wallet/chat/birth/
+  report/auth, non-GET, Authorization or Inertia XHR; public pages
+  only when server-marked guest `X-PWA-Cacheable`); SecurityHeaders
+  middleware (CSP report-only default, authenticated no-store); TOTP
+  MFA (`TwoFactorService`, enforcement setting
+  `security.mfa_enforce_privileged`); public reference data via
+  `PublicDataCache` (attribute arrays, model-event invalidation —
+  never cache Eloquent collections); PricingEngine is request-scoped
+  with memoized rules. Production is NOT ready: see readiness doc.
   Reference-data
   definitions shared web+API: `app/Modules/Admin/ReferenceDataDefinitions.php`;
   admin mutations go through `AdminManagementService` (audited).

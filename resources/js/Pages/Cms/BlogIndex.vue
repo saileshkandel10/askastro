@@ -24,7 +24,7 @@ function apply(params) { router.get('/blog', params, { preserveState: true }); }
         <p v-if="!posts.length" class="mt-12 text-center text-navy-600">{{ t('app.phase10.blog.empty') }}</p>
         <div class="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             <AppCard v-for="post in posts" :key="post.id" class="h-full">
-                <img v-if="post.featured_image" :src="post.featured_image" alt="" class="mb-4 h-40 w-full rounded-control object-cover" />
+                <img v-if="post.featured_image" :src="post.featured_image" alt="" class="mb-4 h-40 w-full rounded-control object-cover"  loading="lazy" decoding="async" />
                 <p v-if="post.category" class="text-xs font-bold uppercase tracking-wide text-gold-700">{{ post.category.name }}</p>
                 <h2 class="mt-2 font-display text-xl font-semibold text-navy-900"><Link :href="`/blog/${post.slug}`">{{ post.title }}</Link></h2>
                 <p class="mt-2 text-sm text-navy-600">{{ post.excerpt }}</p>

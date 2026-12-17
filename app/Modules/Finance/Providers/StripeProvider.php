@@ -35,7 +35,7 @@ class StripeProvider extends BaseProvider
 
     private function http()
     {
-        return Http::timeout(20)->withToken((string) $this->cfg('secret_key'))->asForm();
+        return Http::timeout(20)->connectTimeout(5)->withToken((string) $this->cfg('secret_key'))->asForm();
     }
 
     public function initiate(Payment $payment): array
@@ -82,7 +82,7 @@ class StripeProvider extends BaseProvider
         if (! $payment->provider_reference) {
             return $this->result('pending');
         }
-        $response = Http::timeout(20)->withToken((string) $this->cfg('secret_key'))
+        $response = Http::timeout(20)->connectTimeout(5)->withToken((string) $this->cfg('secret_key'))
             ->get('https://api.stripe.com/v1/checkout/sessions/'.$payment->provider_reference);
         $body = $response->json() ?? [];
         $paid = ($body['payment_status'] ?? null) === 'paid';

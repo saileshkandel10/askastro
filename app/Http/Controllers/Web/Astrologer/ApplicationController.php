@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Web\Astrologer;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Platform\Services\PublicDataCache;
 use App\Http\Controllers\Web\MarketplaceController;
 use App\Modules\Astrologers\Models\AstrologerDocument;
 use App\Modules\Astrologers\Models\Specialization;
@@ -35,10 +36,9 @@ class ApplicationController extends Controller
 
         return Inertia::render('Astrologer/Apply', [
             'profile' => $this->presenter->own($profile),
-            'specializations' => Specialization::query()->where('is_active', true)
-                ->orderBy('sort_order')->get()
+            'specializations' => PublicDataCache::specializations()
                 ->map(fn ($s) => ['slug' => $s->slug, 'name' => $s->localizedName()])->all(),
-            'countries' => Country::query()->active()->get(['id', 'name', 'iso2'])->all(),
+            'countries' => PublicDataCache::countries()->all(),
             'languages' => MarketplaceController::languageOptions(),
             'timezones' => $this->timezones(),
             'agreement' => [

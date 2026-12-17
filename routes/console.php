@@ -55,3 +55,10 @@ Schedule::call(fn () => app(\App\Modules\Marketing\Services\MembershipService::c
     ->name('memberships-expire')->hourly()->withoutOverlapping();
 Schedule::call(fn () => app(\App\Modules\Cms\Services\CmsService::class)->publishDuePosts())
     ->name('blog-publish-due')->everyFiveMinutes()->withoutOverlapping();
+
+// Phase 11 ops: Horizon metrics snapshots + failed/batch pruning.
+// Failed jobs remain visible in Horizon + /api/v1/health counts for 7
+// days before pruning; investigate before they age out.
+Schedule::command('horizon:snapshot')->everyFiveMinutes();
+Schedule::command('queue:prune-batches --hours=48')->daily();
+Schedule::command('queue:prune-failed --hours=168')->weekly();

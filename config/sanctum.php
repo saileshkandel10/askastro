@@ -50,7 +50,8 @@ return [
     |
     */
 
-    'expiration' => null,
+    /* Phase 11: API tokens expire (default 30 days) instead of never. */
+    'expiration' => (int) env('SANCTUM_TOKEN_EXPIRATION', 43200),
 
     /*
     |--------------------------------------------------------------------------

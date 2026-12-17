@@ -9,6 +9,7 @@ use App\Http\Resources\UserResource;
 use App\Modules\Identity\Models\UserDevice;
 use App\Modules\Identity\Services\AuthService;
 use App\Modules\Identity\Services\DeviceTrackingService;
+use App\Modules\Identity\Services\TwoFactorService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -48,6 +49,16 @@ class AuthController extends ApiController
             $request->validated('email'),
             $request->validated('password'),
         );
+
+        // Phase 11 MFA: no token until a valid TOTP/recovery code is
+        // presented alongside the password.
+        $twoFactor = app(TwoFactorService::class);
+        if ($twoFactor->isEnabled($user)) {
+            $code = (string) ($request->validated('two_factor_code') ?? '');
+            if ($code === '' || ! $twoFactor->verifyChallenge($user, $code)) {
+                return $this->error('two_factor_required', __('app.phase11.mfa.challenge_required'), 401);
+            }
+        }
 
         [$token, $tokenId] = $this->auth->issueTokenWithId(
             $user, $request->validated('device_name') ?? 'api',

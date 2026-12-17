@@ -106,7 +106,7 @@ class FonepayProvider extends BaseProvider
             'POST', 'application/json',
             '/merchant/merchantDetailsForThirdParty/txnVerification', $body,
         ]);
-        $response = Http::timeout(20)
+        $response = Http::timeout(20)->connectTimeout(5)
             ->withBasicAuth((string) $this->cfg('username'), (string) $this->cfg('password'))
             ->withHeaders(['auth' => hash_hmac('sha512', $authMessage, (string) $this->cfg('secret_key')), 'Content-Type' => 'application/json'])
             ->withBody($body, 'application/json')

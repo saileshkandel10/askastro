@@ -31,7 +31,11 @@
         @else
             <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
         @endif
-        <link rel="apple-touch-icon" href="{{ $platformSettings['logo_url'] ?? '/icons/icon-192.png' }}">
+        <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
+        <meta name="mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+        <meta name="apple-mobile-web-app-title" content="{{ $platformSettings['pwa']['short_name'] }}">
 
         @vite(['resources/css/app.css', 'resources/js/app.js'])
         @inertiaHead

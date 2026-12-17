@@ -62,7 +62,7 @@ test('pricing priority: promotional > astrologer > country > service > global', 
         ->and($engine->resolve($profile, 'chat', $nepal->id)['rate_paisa'])->toBe(999);
 
     // Expired promo does not apply.
-    PricingRule::query()->where('scope', 'promotional')->update(['ends_at' => now()->subHour()]);
+    PricingRule::query()->where('scope', 'promotional')->first()->update(['ends_at' => now()->subHour()]); // model event clears the per-request rules memo (Phase 11)
     expect($engine->resolve($profile, 'chat', $nepal->id)['rate_paisa'])->toBe(2600);
 });
 

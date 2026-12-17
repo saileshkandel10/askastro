@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1\Shop;
 
 use App\Http\Controllers\Api\V1\ApiController;
+use App\Modules\Platform\Services\PublicDataCache;
 use App\Http\Controllers\Concerns\ShopResponses;
 use App\Modules\Audit\Services\AuditLogger;
 use App\Modules\Finance\Models\AstrologerEarning;
@@ -50,13 +51,13 @@ class ShopApiController extends ApiController
 
     public function categories(): JsonResponse
     {
-        return $this->success(['categories' => ShopCategory::query()->where('is_active', true)->orderBy('sort_order')->get()
+        return $this->success(['categories' => PublicDataCache::shopCategories()
             ->map(fn ($c) => ShopPresenter::category($c))->all()]);
     }
 
     public function provinces(): JsonResponse
     {
-        return $this->success(['provinces' => ShopProvince::query()->where('is_active', true)->orderBy('sort_order')->get()
+        return $this->success(['provinces' => PublicDataCache::shopProvinces()
             ->map(fn ($p) => ShopPresenter::province($p))->all()]);
     }
 

@@ -141,7 +141,7 @@ function collectCod(sub) {
             <EmptyState v-if="products.length === 0" :icon="Package" :title="t('app.shop.vendor.products')" :body="t('app.shop.vendor.no_products')" />
             <AppCard v-for="product in products" :key="product.id">
                 <div class="flex flex-wrap items-center gap-3">
-                    <img v-if="product.images?.length" :src="product.images[0].url" :alt="product.name" class="h-14 w-16 rounded-control object-cover" />
+                    <img v-if="product.images?.length" :src="product.images[0].url" :alt="product.name" class="h-14 w-16 rounded-control object-cover"  loading="lazy" decoding="async" />
                     <div class="min-w-0 flex-1">
                         <p class="font-semibold text-navy-900">{{ product.name }}</p>
                         <p class="text-xs text-navy-500">{{ product.category?.name }} · {{ product.variants.map((v) => v.sku).join(', ') }}</p>
@@ -163,7 +163,7 @@ function collectCod(sub) {
                 </div>
                 <div class="mt-3 flex flex-wrap items-center gap-2">
                     <span v-for="image in product.images" :key="image.id" class="relative">
-                        <img :src="image.url" :alt="image.alt || product.name" class="h-14 w-16 rounded-control object-cover" />
+                        <img :src="image.url" :alt="image.alt || product.name" class="h-14 w-16 rounded-control object-cover"  loading="lazy" decoding="async" />
                         <button type="button" @click="deleteImage(product, image)" :aria-label="t('app.shop.remove')"
                             class="absolute -right-2 -top-2 rounded-full bg-white p-1 shadow ring-1 ring-navy-100">
                             <Trash2 class="h-3.5 w-3.5 text-danger-600" aria-hidden="true" />

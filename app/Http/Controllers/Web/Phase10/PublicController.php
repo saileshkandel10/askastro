@@ -2,6 +2,7 @@
 namespace App\Http\Controllers\Web\Phase10;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Platform\Services\PublicDataCache;
 use App\Modules\Cms\Models\BlogCategory;
 use App\Modules\Cms\Models\BlogPost;
 use App\Modules\Cms\Models\CmsPage;
@@ -31,7 +32,7 @@ class PublicController extends Controller
         return Inertia::render('Cms/Page', [
             'page' => CmsService::presentPage($page),
             'supportCategories' => $slug === 'contact'
-                ? SupportCategory::query()->where('is_active', true)->orderBy('sort_order')->get()
+                ? PublicDataCache::supportCategories()
                     ->map(fn ($c) => ['id' => $c->id, 'slug' => $c->slug, 'name' => $c->localized('name')])->all()
                 : [],
         ]);
@@ -51,7 +52,7 @@ class PublicController extends Controller
         return Inertia::render('Cms/BlogIndex', [
             'posts' => collect($posts->items())->map(fn ($p) => CmsService::presentPost($p, full: false))->all(),
             'pagination' => ['current_page' => $posts->currentPage(), 'last_page' => $posts->lastPage(), 'total' => $posts->total()],
-            'categories' => BlogCategory::query()->where('is_active', true)->orderBy('sort_order')->get()
+            'categories' => PublicDataCache::blogCategories()
                 ->map(fn ($c) => ['slug' => $c->slug, 'name' => $c->localized('name')])->all(),
             'filters' => $request->only(['category','tag','search']),
         ]);
@@ -98,7 +99,7 @@ class PublicController extends Controller
             'message' => ['required', 'string', 'max:5000'],
             'priority' => ['nullable', 'in:low,normal,high,urgent'],
             'attachments' => ['nullable', 'array', 'max:5'],
-            'attachments.*' => ['file', 'max:10240'],
+            'attachments.*' => ['file', 'mimes:jpg,jpeg,png,webp,pdf,txt', 'max:10240'],
         ]);
         $ticket = $this->support->createTicket($request->user(), [...$data, 'source' => 'contact'],
             $request->file('attachments') ?? []);

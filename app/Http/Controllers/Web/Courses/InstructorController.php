@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Web\Courses;
 
 use App\Http\Controllers\Concerns\CourseResponses;
+use App\Modules\Platform\Services\PublicDataCache;
 use App\Http\Controllers\Controller;
 use App\Modules\Audit\Services\AuditLogger;
 use App\Modules\Courses\Exceptions\CourseException;
@@ -149,7 +150,7 @@ class InstructorController extends Controller
         return Inertia::render('Courses/Instructor/Dashboard', [
             'instructor' => CoursePresenter::instructor($instructor->load('documents'), self: true),
             'courses' => $courses->map(fn ($c) => CoursePresenter::course($c, ['manage' => true]))->all(),
-            'categories' => CourseCategory::query()->where('is_active', true)->orderBy('sort_order')->get()
+            'categories' => PublicDataCache::courseCategories()
                 ->map(fn ($c) => CoursePresenter::category($c))->all(),
             'enrollments' => $enrollments->map(fn ($e) => CoursePresenter::enrollment($e, admin: true))->all(),
             'submissions' => $submissions->map(fn ($s) => CoursePresenter::submission($s, manage: true))->all(),

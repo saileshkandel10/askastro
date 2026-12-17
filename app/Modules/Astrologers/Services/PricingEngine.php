@@ -27,6 +27,23 @@ use Illuminate\Validation\ValidationException;
  */
 class PricingEngine
 {
+    /**
+     * Phase 11: per-request memo of active pricing rules (this service
+     * is container-scoped). Marketplace cards resolve 3 services per
+     * astrologer; without this each card issued 2 queries per service
+     * (72+ for a 12-card page). Keyed by service+currency+minute so
+     * effective-window boundaries still apply; cleared whenever a
+     * PricingRule model is saved/deleted (AppServiceProvider).
+     *
+     * @var array<string, \Illuminate\Database\Eloquent\Collection>
+     */
+    private array $rulesMemo = [];
+
+    public function clearRulesMemo(): void
+    {
+        $this->rulesMemo = [];
+    }
+
     public function __construct(private readonly SettingsService $settings) {}
 
     /**
@@ -35,7 +52,8 @@ class PricingEngine
     public function resolve(AstrologerProfile $profile, string $service, ?int $countryId = null, string $currency = 'NPR', ?CarbonInterface $at = null): array
     {
         $at ??= now();
-        $rules = PricingRule::query()
+        $memoKey = $service.'|'.$currency.'|'.$at->format('YmdHi');
+        $rules = $this->rulesMemo[$memoKey] ??= PricingRule::query()
             ->where('is_active', true)
             ->where('currency', $currency)
             ->where(fn ($q) => $q->whereNull('service')->orWhere('service', $service))
@@ -62,9 +80,13 @@ class PricingEngine
 
         // Astrologer's own rate sits inside the astrologer tier, below an
         // admin astrologer-specific rule but above country/service/global.
-        $own = $profile->pricing()
-            ->where('service', $service)->where('currency', $currency)->where('is_active', true)
-            ->first();
+        // Use the eager-loaded relation on listing pages (no query).
+        $own = $profile->relationLoaded('pricing')
+            ? $profile->pricing->first(fn ($row) => $row->service === $service
+                && $row->currency === $currency && $row->is_active)
+            : $profile->pricing()
+                ->where('service', $service)->where('currency', $currency)->where('is_active', true)
+                ->first();
 
         if ($candidates['promotional']) {
             return $this->result($candidates['promotional'], $currency);

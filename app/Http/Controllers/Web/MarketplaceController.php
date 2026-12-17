@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Platform\Services\PublicDataCache;
 use App\Modules\Astrologers\Models\AstrologerFavorite;
 use App\Modules\Astrologers\Models\Specialization;
 use App\Modules\Astrologers\Services\AstrologerPresenter;
@@ -55,10 +56,9 @@ class MarketplaceController extends Controller
                 'q', 'specialization', 'language', 'online', 'service',
                 'min_price', 'max_price', 'min_rating', 'min_experience', 'country_id', 'sort',
             ]),
-            'specializations' => Specialization::query()->where('is_active', true)
-                ->orderBy('sort_order')->get()
+            'specializations' => PublicDataCache::specializations()
                 ->map(fn ($s) => ['slug' => $s->slug, 'name' => $s->localizedName()])->all(),
-            'countries' => Country::query()->active()->get(['id', 'name', 'iso2'])->all(),
+            'countries' => PublicDataCache::countries()->all(),
             'languages' => $this->languageOptions(),
         ]);
     }
@@ -138,7 +138,7 @@ class MarketplaceController extends Controller
         $profiles = AstrologerFavorite::query()
             ->where('user_id', $request->user()->id)
             ->with(['profile.specializations', 'profile.languages', 'profile.pricing', 'profile.country', 'profile.user'])
-            ->latest()->get()
+            ->latest()->limit(100)->get() // Phase 11 pagination audit cap
             ->map(fn ($f) => $f->profile)
             ->filter(fn ($p) => $p && $p->isPublic())
             ->map(fn ($p) => $this->presenter->card($p, $request->user()))

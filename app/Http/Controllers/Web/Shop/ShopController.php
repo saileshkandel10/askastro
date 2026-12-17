@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Web\Shop;
 
 use App\Http\Controllers\Concerns\ShopResponses;
+use App\Modules\Platform\Services\PublicDataCache;
 use App\Http\Controllers\Controller;
 use App\Modules\Finance\Services\ProviderManager;
 use App\Modules\Finance\Services\WalletService;
@@ -47,7 +48,7 @@ class ShopController extends Controller
                 'current_page' => $products->currentPage(), 'last_page' => $products->lastPage(),
                 'per_page' => $products->perPage(), 'total' => $products->total(),
             ],
-            'categories' => ShopCategory::query()->where('is_active', true)->orderBy('sort_order')->get()
+            'categories' => PublicDataCache::shopCategories()
                 ->map(fn ($c) => ShopPresenter::category($c))->all(),
             'vendors' => ShopVendor::query()->where('status', 'approved')->orderBy('shop_name')->get()
                 ->map(fn ($v) => ['id' => $v->id, 'shop_name' => $v->shop_name, 'slug' => $v->slug])->all(),
@@ -186,7 +187,7 @@ class ShopController extends Controller
 
     private function provinces(): array
     {
-        return ShopProvince::query()->where('is_active', true)->orderBy('sort_order')->get()
+        return PublicDataCache::shopProvinces()
             ->map(fn ($p) => ShopPresenter::province($p))->all();
     }
 

@@ -8,6 +8,7 @@ use App\Modules\Identity\Services\AuthService;
 use App\Modules\Identity\Services\DeviceTrackingService;
 use App\Modules\Identity\Services\OtpService;
 use App\Modules\Identity\Services\SocialLoginService;
+use App\Modules\Identity\Services\TwoFactorService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -49,17 +50,20 @@ class AuthenticatedSessionController extends Controller
             throw $e;
         }
 
-        $request->session()->regenerate();
-        $request->session()->put('locale', $user->locale);
-        $auth->recordLogin($user);
-        $device = $devices->record($user, $request, sessionId: $request->session()->getId());
-        $request->session()->put('device_id', $device->id);
+        // Phase 11 MFA: password alone is not a login when TOTP is on.
+        // Park the pending user in the session and challenge; the guard
+        // is logged out so no authenticated session exists yet.
+        if (app(TwoFactorService::class)->isEnabled($user)) {
+            $remember = $request->boolean('remember');
+            Auth::guard('web')->logout();
+            $request->session()->regenerate();
+            $request->session()->put('mfa_pending_user_id', $user->id);
+            $request->session()->put('mfa_remember', $remember);
 
-        if (feature_enabled('email_verification_required', $user) && ! $user->hasVerifiedEmail()) {
-            return redirect()->route('verification.notice');
+            return redirect()->route('two-factor.challenge');
         }
 
-        return redirect()->intended(route($auth->homeRouteFor($user)));
+        return redirect()->intended(route($auth->completeWebLogin($request, $user)));
     }
 
     public function destroy(Request $request): RedirectResponse

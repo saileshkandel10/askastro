@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Web\Courses;
 
 use App\Http\Controllers\Concerns\CourseResponses;
+use App\Modules\Platform\Services\PublicDataCache;
 use App\Http\Controllers\Controller;
 use App\Modules\Courses\Exceptions\CourseException;
 use App\Modules\Courses\Models\CourseCategory;
@@ -38,7 +39,7 @@ class CourseController extends Controller
                 'current_page' => $courses->currentPage(), 'last_page' => $courses->lastPage(),
                 'per_page' => $courses->perPage(), 'total' => $courses->total(),
             ],
-            'categories' => CourseCategory::query()->where('is_active', true)->orderBy('sort_order')->get()
+            'categories' => PublicDataCache::courseCategories()
                 ->map(fn ($c) => CoursePresenter::category($c))->all(),
             'instructors' => CourseInstructor::query()->where('status', 'approved')->orderBy('display_name')->get()
                 ->map(fn ($i) => ['id' => $i->id, 'display_name' => $i->display_name, 'slug' => $i->slug])->all(),

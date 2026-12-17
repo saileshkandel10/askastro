@@ -28,7 +28,7 @@ class KhaltiProvider extends BaseProvider
 
     private function http()
     {
-        return Http::timeout(20)->withHeaders([
+        return Http::timeout(20)->connectTimeout(5)->withHeaders([
             'Authorization' => 'Key '.$this->cfg('secret_key'),
             'Content-Type' => 'application/json',
         ]);

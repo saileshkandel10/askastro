@@ -1,4 +1,5 @@
 <script setup>
+import PwaPrompts from '@/Components/PwaPrompts.vue';
 import { computed } from 'vue';
 import { Bot, CalendarDays, GraduationCap, Flame, Gift, Heart, HeartHandshake, LayoutDashboard, MapPin, MessageCircle, MonitorSmartphone, MoonStar, Package, Radio, ShieldCheck, ShoppingBag, Sparkles, SunMoon, UserRound, Wallet } from 'lucide-vue-next';
 import { useI18n } from 'vue-i18n';
@@ -61,4 +62,5 @@ const navItems = computed(() => {
     <DashboardShell :title="t('app.dashboard.title')" :nav-items="navItems">
         <slot />
     </DashboardShell>
+    <PwaPrompts />
 </template>

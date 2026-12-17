@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Web\Puja;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Platform\Services\PublicDataCache;
 use App\Modules\Puja\Exceptions\PujaException;
 use App\Modules\Puja\Models\PujaCategory;
 use App\Modules\Puja\Services\PujaCatalogService;
@@ -31,7 +32,7 @@ class PujaController extends Controller
                 'current_page' => $services->currentPage(), 'last_page' => $services->lastPage(),
                 'per_page' => $services->perPage(), 'total' => $services->total(),
             ],
-            'categories' => PujaCategory::query()->where('is_active', true)->orderBy('sort_order')->get()
+            'categories' => PublicDataCache::pujaCategories()
                 ->map(fn ($c) => PujaPresenter::category($c))->all(),
             'filters' => $filters,
             'enabled' => (bool) $this->settings->get('puja.enabled', true),

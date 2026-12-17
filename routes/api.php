@@ -35,6 +35,7 @@ use App\Http\Controllers\Api\V1\Live\ReplayWebhookController;
 use App\Http\Controllers\Api\V1\OtpController;
 use App\Http\Controllers\Api\V1\PasswordController;
 use App\Http\Controllers\Api\V1\ProfileController;
+use App\Http\Controllers\Api\V1\SecurityController;
 use App\Http\Controllers\Api\V1\Puja\AdminPujaApiController;
 use App\Http\Controllers\Api\V1\Puja\PujaApiController;
 use App\Http\Controllers\Api\V1\Shop\AdminShopApiController;
@@ -102,7 +103,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
     Route::post('/shop/cart/items', [ShopApiController::class, 'addCartItem'])->middleware('throttle:60,1')->name('shop.cart.items.store');
     Route::put('/shop/cart/items', [ShopApiController::class, 'updateCartItem'])->middleware('throttle:60,1')->name('shop.cart.items.update');
     Route::delete('/shop/cart/items/{variant}', [ShopApiController::class, 'removeCartItem'])->whereNumber('variant')->name('shop.cart.items.destroy');
-    Route::post('/shop/cart/coupon', [ShopApiController::class, 'applyCoupon'])->middleware('throttle:30,1')->name('shop.cart.coupon');
+    Route::post('/shop/cart/coupon', [ShopApiController::class, 'applyCoupon'])->middleware('throttle:20,1')->name('shop.cart.coupon');
 
 
     // Phase 9 Courses public catalog + certificate verification.
@@ -173,7 +174,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
             Route::get('/membership', [Phase10ApiController::class, 'myMembership'])->name('membership.mine');
             Route::post('/membership/purchase', [Phase10ApiController::class, 'purchaseMembership'])->middleware('throttle:30,1')->name('membership.purchase');
             Route::post('/membership/{uuid}/cancel', [Phase10ApiController::class, 'cancelMembership'])->name('membership.cancel');
-            Route::post('/coupons/quote', [Phase10ApiController::class, 'couponQuote'])->middleware('throttle:60,1')->name('coupons.quote');
+            Route::post('/coupons/quote', [Phase10ApiController::class, 'couponQuote'])->middleware('throttle:20,1')->name('coupons.quote');
             Route::get('/referrals/mine', [Phase10ApiController::class, 'myReferral'])->name('referrals.mine');
             Route::get('/support/tickets', [Phase10ApiController::class, 'supportTickets'])->name('support.tickets');
             Route::post('/support/tickets', [Phase10ApiController::class, 'supportStore'])->middleware('throttle:20,1')->name('support.store');
@@ -182,7 +183,15 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
             Route::post('/support/tickets/{uuid}/rate', [Phase10ApiController::class, 'supportRate'])->name('support.rate');
             Route::get('/notifications/preferences', [Phase10ApiController::class, 'notificationPrefs'])->name('notifications.preferences');
             Route::put('/notifications/preferences', [Phase10ApiController::class, 'updateNotificationPrefs'])->name('notifications.preferences.update');
-            Route::post('/notifications/push-subscribe', [Phase10ApiController::class, 'pushSubscribe'])->name('notifications.push');
+            Route::post('/notifications/push-subscribe', [Phase10ApiController::class, 'pushSubscribe'])->middleware('throttle:30,1')->name('notifications.push');
+            Route::post('/notifications/push-unsubscribe', [Phase10ApiController::class, 'pushUnsubscribe'])->middleware('throttle:30,1')->name('notifications.push.unsubscribe');
+
+            // Phase 11 MFA management.
+            Route::get('/profile/security', [SecurityController::class, 'status'])->name('profile.security');
+            Route::post('/profile/security/mfa/enroll', [SecurityController::class, 'enroll'])->middleware('throttle:two-factor')->name('profile.security.mfa.enroll');
+            Route::post('/profile/security/mfa/confirm', [SecurityController::class, 'confirm'])->middleware('throttle:two-factor')->name('profile.security.mfa.confirm');
+            Route::post('/profile/security/mfa/disable', [SecurityController::class, 'disable'])->middleware('throttle:two-factor')->name('profile.security.mfa.disable');
+            Route::post('/profile/security/mfa/recovery-codes', [SecurityController::class, 'regenerateRecoveryCodes'])->middleware('throttle:two-factor')->name('profile.security.mfa.recovery');
 
             Route::prefix('profile')->name('profile.')->group(function () {
                 Route::get('/', [ProfileController::class, 'show'])->name('show');
@@ -410,7 +419,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
 
             // Permission-based admin area (staff with dashboard.admin.view
             // may enter; each route keeps its granular permission).
-            Route::middleware('permission:dashboard.admin.view')
+            Route::middleware(['permission:dashboard.admin.view', 'mfa.enrolled'])
                 ->prefix('admin')->name('admin.')->group(function () {
                     Route::get('/settings', [AdminSettingsController::class, 'index'])
                         ->middleware('permission:settings.view')->name('settings.index');

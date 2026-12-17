@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1\Puja;
 
 use App\Http\Controllers\Api\V1\ApiController;
+use App\Modules\Platform\Services\PublicDataCache;
 use App\Modules\Finance\Models\AstrologerEarning;
 use App\Modules\Finance\Services\WalletService;
 use App\Modules\Puja\Exceptions\PujaException;
@@ -28,8 +29,7 @@ class PujaApiController extends ApiController
 
     public function categories()
     {
-        return $this->success(['categories' => PujaCategory::query()->where('is_active', true)
-            ->orderBy('sort_order')->get()->map(fn ($c) => PujaPresenter::category($c))->all()]);
+        return $this->success(['categories' => PublicDataCache::pujaCategories()->map(fn ($c) => PujaPresenter::category($c))->all()]);
     }
 
     public function services(Request $request)

@@ -95,7 +95,7 @@ class EsewaProvider extends BaseProvider
     {
         $this->assertConfigured();
         $base = $this->production() ? 'https://esewa.com.np' : 'https://rc.esewa.com.np';
-        $response = Http::timeout(20)->get($base.'/api/epay/transaction/status/', [
+        $response = Http::timeout(20)->connectTimeout(5)->retry(2, 200, throw: false)->get($base.'/api/epay/transaction/status/', [
             'product_code' => (string) $this->cfg('product_code'),
             'total_amount' => Money::toDecimalString($payment->amount_paisa),
             'transaction_uuid' => $payment->uuid,

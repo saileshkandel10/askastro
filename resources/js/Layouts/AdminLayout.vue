@@ -1,4 +1,5 @@
 <script setup>
+import PwaPrompts from '@/Components/PwaPrompts.vue';
 import { computed } from 'vue';
 import {
     Activity, BarChart3, BellRing, Bot, Coins, Flag, Flame, Gift, Globe, KeyRound, Languages, LayoutDashboard,
@@ -84,4 +85,5 @@ const navItems = computed(() => [
         </template>
         <slot />
     </DashboardShell>
+    <PwaPrompts />
 </template>

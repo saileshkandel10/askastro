@@ -17,7 +17,28 @@ class AuthService
     public function __construct(
         private readonly RoleService $roles,
         private readonly SettingsService $settings,
+        private readonly DeviceTrackingService $devices,
     ) {}
+
+    /**
+     * Finish a web login after credentials (and MFA challenge, when
+     * enabled) have passed: fresh session id, locale, login record,
+     * device row. Returns the route name to land on.
+     */
+    public function completeWebLogin(Request $request, User $user): string
+    {
+        $request->session()->regenerate();
+        $request->session()->put('locale', $user->locale);
+        $this->recordLogin($user);
+        $device = $this->devices->record($user, $request, sessionId: $request->session()->getId());
+        $request->session()->put('device_id', $device->id);
+
+        if (function_exists('feature_enabled') && feature_enabled('email_verification_required', $user) && ! $user->hasVerifiedEmail()) {
+            return 'verification.notice';
+        }
+
+        return $this->homeRouteFor($user);
+    }
 
     public function registrationEnabled(): bool
     {

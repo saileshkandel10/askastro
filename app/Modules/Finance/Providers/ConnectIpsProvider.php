@@ -92,7 +92,7 @@ class ConnectIpsProvider extends BaseProvider
     {
         $this->assertConfigured();
         $host = $this->production() ? 'login.connectips.com' : 'uat.connectips.com';
-        $response = Http::timeout(20)
+        $response = Http::timeout(20)->connectTimeout(5)
             ->withBasicAuth((string) $this->cfg('app_id'), (string) $this->cfg('app_password'))
             ->post("https://{$host}/connectipswebws/api/creditor/validatetxn", [
                 'merchantId' => (string) $this->cfg('merchant_id'),

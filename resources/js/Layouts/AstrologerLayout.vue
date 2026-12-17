@@ -1,4 +1,5 @@
 <script setup>
+import PwaPrompts from '@/Components/PwaPrompts.vue';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { usePage } from '@inertiajs/vue3';
 import { Bell, CalendarClock, Coins, History, LayoutDashboard, MapPin, MessageCircle, MonitorSmartphone, MoonStar, Radio, ShieldCheck, Star, UserRound, Wallet } from 'lucide-vue-next';
@@ -69,4 +70,5 @@ const navItems = computed(() => {
     <DashboardShell :title="t('app.astrologer.dashboard_title')" :nav-items="navItems">
         <slot />
     </DashboardShell>
+    <PwaPrompts />
 </template>

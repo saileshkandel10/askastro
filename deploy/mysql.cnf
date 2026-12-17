@@ -1,0 +1,17 @@
+# ASK ASTRO — MySQL 8 tuning starting point (/etc/mysql/conf.d/askastro.cnf)
+# Tune to instance RAM; monitor slow query log. App requires utf8mb4.
+[mysqld]
+character-set-server = utf8mb4
+collation-server = utf8mb4_unicode_ci
+innodb_buffer_pool_size = 1G
+innodb_log_file_size = 256M
+innodb_flush_log_at_trx_commit = 1
+max_connections = 200
+slow_query_log = 1
+slow_query_log_file = /var/log/mysql/slow.log
+long_query_time = 1
+# Backups: scripts/backup.sh (mysqldump --single-transaction).
+# For point-in-time recovery enable binlogs and ship them off-server:
+# server-id = 1
+# log_bin = /var/log/mysql/binlog
+# binlog_expire_logs_seconds = 604800

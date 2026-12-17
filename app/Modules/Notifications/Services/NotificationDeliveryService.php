@@ -40,7 +40,8 @@ class NotificationDeliveryService
                 && trim((string) $this->settings->get('notifications.sms_endpoint', '')) !== '',
             'push' => (bool) $this->settings->get('notifications.push_enabled', false)
                 && trim((string) $this->settings->get('notifications.push_vapid_public_key', '')) !== ''
-                && trim((string) $this->settings->get('notifications.push_vapid_private_key', '')) !== '',
+                && trim((string) $this->settings->get('notifications.push_vapid_private_key', '')) !== ''
+                && trim((string) $this->settings->get('notifications.push_vapid_subject', '')) !== '',
             default => false,
         };
     }
@@ -181,7 +182,7 @@ class NotificationDeliveryService
         if (! $user->phone) throw new \RuntimeException('User has no phone number.');
         $endpoint = (string) $this->settings->get('notifications.sms_endpoint', '');
         $apiKey = (string) $this->settings->get('notifications.sms_api_key', '');
-        $response = Http::timeout(15)->withToken($apiKey)->post($endpoint, [
+        $response = Http::timeout(15)->connectTimeout(5)->withToken($apiKey)->post($endpoint, [
             'to' => $user->phone, 'message' => $d->body,
             'sender' => (string) $this->settings->get('notifications.sms_sender', 'ASKASTRO'),
         ]);
@@ -189,15 +190,41 @@ class NotificationDeliveryService
     }
 
     /**
-     * Web push: subscriptions + VAPID keys are stored/configured; actual
-     * push dispatch requires a web-push library/provider. Without one we
-     * fail honestly rather than claiming sent.
+     * Web push (Phase 11): native RFC 8291/8292 sender. Sends to every
+     * subscription of the user; gone subscriptions (404/410) are
+     * pruned. Success requires at least one 2xx from a push service —
+     * anything else is logged failed, never claimed sent.
      */
     private function deliverPush(User $user, NotificationDelivery $d, ?string $url): void
     {
-        $subs = PushSubscription::query()->where('user_id', $user->id)->count();
-        if ($subs === 0) throw new \RuntimeException('No push subscription for user.');
-        throw new \RuntimeException('Web-push dispatcher not installed; VAPID keys configured but no sender library. Delivery not sent.');
+        $subs = PushSubscription::query()->where('user_id', $user->id)->get();
+        if ($subs->isEmpty()) throw new \RuntimeException('No push subscription for user.');
+        $sender = app(WebPushSender::class);
+        $public = (string) $this->settings->get('notifications.push_vapid_public_key', '');
+        $private = (string) $this->settings->get('notifications.push_vapid_private_key', '');
+        $subject = (string) $this->settings->get('notifications.push_vapid_subject', '');
+        $payload = ['title' => $d->subject ?: 'ASK ASTRO', 'body' => (string) $d->body,
+            'url' => $url && str_starts_with($url, '/') ? $url : '/notifications'];
+        $sent = 0;
+        $errors = [];
+        foreach ($subs as $sub) {
+            try {
+                $status = $sender->send($sub->endpoint, (array) $sub->keys, $payload, $public, $private, $subject);
+                if ($status >= 200 && $status < 300) {
+                    $sent++;
+                } elseif (in_array($status, [404, 410], true)) {
+                    $sub->delete();
+                    $errors[] = 'subscription gone (HTTP '.$status.'), pruned';
+                } else {
+                    $errors[] = 'push service HTTP '.$status;
+                }
+            } catch (\Throwable $e) {
+                $errors[] = $e->getMessage();
+            }
+        }
+        if ($sent === 0) {
+            throw new \RuntimeException('Web push failed: '.implode('; ', array_slice($errors, 0, 3)));
+        }
     }
 
     private function maskedRecipient(User $user, string $channel): ?string
@@ -215,6 +242,15 @@ class NotificationDeliveryService
             ['endpoint_hash' => hash('sha256', $endpoint)],
             ['user_id' => $user->id, 'endpoint' => $endpoint, 'keys' => $keys, 'user_agent' => $userAgent],
         );
+    }
+
+    /** Remove only the caller's own subscription (by endpoint). */
+    public function unsubscribePush(User $user, string $endpoint): int
+    {
+        return PushSubscription::query()
+            ->where('user_id', $user->id)
+            ->where('endpoint_hash', hash('sha256', $endpoint))
+            ->delete();
     }
 
     public static function presentDelivery(NotificationDelivery $d): array

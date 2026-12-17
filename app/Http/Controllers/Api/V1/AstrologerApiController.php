@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Modules\Astrologers\Models\AstrologerDocument;
+use App\Modules\Platform\Services\PublicDataCache;
 use App\Modules\Astrologers\Models\AstrologerFavorite;
 use App\Modules\Astrologers\Models\AstrologerProfile;
 use App\Modules\Astrologers\Models\SlotReservation;
@@ -68,8 +69,7 @@ class AstrologerApiController extends ApiController
     public function specializations(): JsonResponse
     {
         return $this->success([
-            'specializations' => Specialization::query()->where('is_active', true)
-                ->orderBy('sort_order')->get()
+            'specializations' => PublicDataCache::specializations()
                 ->map(fn ($s) => ['slug' => $s->slug, 'name' => $s->localizedName(), 'icon' => $s->icon])->all(),
         ]);
     }

@@ -12,22 +12,25 @@ import '@fontsource/noto-sans-devanagari/500.css';
 import '@fontsource/noto-sans-devanagari/600.css';
 import '@fontsource/noto-sans-devanagari/700.css';
 import { createApp, h } from 'vue';
-import { createInertiaApp } from '@inertiajs/vue3';
+import { createInertiaApp, router } from '@inertiajs/vue3';
+import { purgePageCache, registerPwa } from './composables/pwa';
 import { i18n, syncLocale } from './i18n';
 
 let appName = import.meta.env.VITE_APP_NAME || 'ASK ASTRO';
 
 createInertiaApp({
     title: (title) => (title ? `${title} · ${appName}` : appName),
+    // Phase 11: route-level code splitting — pages are lazy chunks
+    // loaded on first visit instead of one eager bundle.
     resolve: (name) => {
-        const pages = import.meta.glob('./Pages/**/*.vue', { eager: true });
+        const pages = import.meta.glob('./Pages/**/*.vue');
         const page = pages[`./Pages/${name}.vue`];
 
         if (!page) {
             throw new Error(`Inertia page not found: ${name}`);
         }
 
-        return page;
+        return page();
     },
     setup({ el, App, props, plugin }) {
         const initial = props.initialPage.props;
@@ -44,13 +47,17 @@ createInertiaApp({
 
         app.mount(el);
 
-        if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-            window.addEventListener('load', () => {
-                navigator.serviceWorker.register('/sw.js').catch(() => {
-                    // PWA is progressive enhancement; the app works without it.
-                });
-            });
-        }
+        registerPwa();
+
+        // Identity change: drop cached public pages so no guest/auth
+        // copy survives on a shared device.
+        router.on('finish', (event) => {
+            const visit = event.detail.visit;
+            const path = new URL(visit.url, window.location.origin).pathname;
+            if (visit.method !== 'get' && ['/login', '/logout', '/register'].includes(path)) {
+                purgePageCache();
+            }
+        });
     },
     progress: {
         color: '#c49a52',

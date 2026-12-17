@@ -196,6 +196,13 @@ return [
     |
     */
 
+    // Phase 11 review: all jobs currently use the `default` queue and
+    // are idempotent (billing ticks, expiry, settlement, notifications),
+    // so 3 tries with Horizon backoff is safe and preferable to losing
+    // a billing tick on a transient DB/Redis blip. Split queues
+    // (billing/notifications/default) when volume justifies it — see
+    // docs/PRODUCTION.md. Timeout must exceed the longest job (payment
+    // re-verification HTTP calls).
     'defaults' => [
         'supervisor-1' => [
             'connection' => 'redis',
@@ -205,9 +212,9 @@ return [
             'maxProcesses' => 1,
             'maxTime' => 0,
             'maxJobs' => 0,
-            'memory' => 128,
-            'tries' => 1,
-            'timeout' => 60,
+            'memory' => 256,
+            'tries' => 3,
+            'timeout' => 120,
             'nice' => 0,
         ],
     ],
@@ -215,7 +222,9 @@ return [
     'environments' => [
         'production' => [
             'supervisor-1' => [
-                'maxProcesses' => 10,
+                // Sized for the recommended single small VPS; raise with
+                // CPU/RAM, watch Horizon wait thresholds.
+                'maxProcesses' => (int) env('HORIZON_MAX_PROCESSES', 4),
                 'balanceMaxShift' => 1,
                 'balanceCooldown' => 3,
             ],

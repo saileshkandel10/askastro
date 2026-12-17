@@ -172,7 +172,7 @@ class VedicAstroApiProvider implements AstrologyProviderInterface
         }
         $base = rtrim($this->settings->externalBaseUrl(), '/');
         try {
-            $response = Http::timeout(20)->acceptJson()->get("{$base}/{$endpoint}", $params + [
+            $response = Http::timeout(20)->connectTimeout(5)->retry(2, 200, throw: false)->acceptJson()->get("{$base}/{$endpoint}", $params + [
                 'api_key' => $this->settings->externalApiKey(),
                 'lang' => 'en',
             ]);

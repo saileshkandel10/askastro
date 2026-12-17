@@ -1,0 +1,11 @@
+# ASK ASTRO crontab (www-data) — scheduler itself runs under Supervisor
+# (schedule:work); cron is only for backups + cert renewal checks.
+# Install: crontab -u www-data -e   (adjust paths)
+
+# Nightly backup 02:00 Asia/Kathmandu server time, keep 14 days,
+# then copy off-server (configure rclone/S3 in the wrapper of your choice).
+0 2 * * * cd /var/www/ask-astro && BACKUP_DIR=/var/backups/ask-astro RETENTION_DAYS=14 bash scripts/backup.sh >> storage/logs/backup.log 2>&1
+
+# If not using schedule:work, the Laravel scheduler needs this instead
+# (exactly one of the two — never both):
+# * * * * * cd /var/www/ask-astro && php artisan schedule:run >> /dev/null 2>&1

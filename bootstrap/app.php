@@ -5,6 +5,8 @@ use App\Http\Middleware\EnsurePermission;
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\MaintenanceMode;
+use App\Http\Middleware\EnsureMfaEnrolled;
+use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SeoMiddleware;
 use App\Http\Middleware\SetLocale;
 use App\Http\Middleware\TouchDevice;
@@ -39,6 +41,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // only when the app is reachable exclusively through that proxy.
         $middleware->trustProxies(at: env('TRUSTED_PROXIES', '127.0.0.1'));
 
+        // Phase 11: security headers + PWA cache marking on every response.
+        $middleware->append([SecurityHeaders::class]);
+
         $middleware->web(append: [
             SetLocale::class,
             HandleInertiaRequests::class,
@@ -57,6 +62,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => EnsureRole::class,
             'permission' => EnsurePermission::class,
             'email.verified' => EnsureEmailVerifiedWhenRequired::class,
+            'mfa.enrolled' => EnsureMfaEnrolled::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

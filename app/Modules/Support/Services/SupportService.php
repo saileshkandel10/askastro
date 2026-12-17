@@ -98,11 +98,26 @@ class SupportService
         return $ticket;
     }
 
+    /** Sniffed mime => stored extension (Phase 11 upload hardening). */
+    private const ATTACHMENT_MIMES = [
+        'image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp',
+        'application/pdf' => 'pdf', 'text/plain' => 'txt',
+    ];
+
     private function storeAttachments(SupportTicket $ticket, SupportMessage $message, array $files): void
     {
         foreach ($files as $file) {
             if (! $file instanceof UploadedFile) continue;
-            $path = $file->store('support/'.$ticket->uuid, 'local');
+            // Mime is sniffed from file contents, never the client name;
+            // stored filename/extension are server-generated.
+            $mime = $file->getMimeType() ?? '';
+            if (! isset(self::ATTACHMENT_MIMES[$mime]) || $file->getSize() > 10 * 1024 * 1024) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'attachments' => [__('app.phase11.security.attachment_type_not_allowed')],
+                ]);
+            }
+            $path = $file->storeAs('support/'.$ticket->uuid,
+                \Illuminate\Support\Str::uuid().'.'.self::ATTACHMENT_MIMES[$mime], 'local');
             SupportAttachment::create([
                 'ticket_id' => $ticket->id, 'message_id' => $message->id, 'disk' => 'local',
                 'path' => $path, 'original_name' => $file->getClientOriginalName(),

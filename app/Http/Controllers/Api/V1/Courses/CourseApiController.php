@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1\Courses;
 
 use App\Http\Controllers\Api\V1\ApiController;
+use App\Modules\Platform\Services\PublicDataCache;
 use App\Http\Controllers\Concerns\CourseResponses;
 use App\Modules\Audit\Services\AuditLogger;
 use App\Modules\Courses\Exceptions\CourseException;
@@ -54,7 +55,7 @@ class CourseApiController extends ApiController
 
     public function categories(): JsonResponse
     {
-        return $this->success(['categories' => CourseCategory::query()->where('is_active', true)->orderBy('sort_order')->get()
+        return $this->success(['categories' => PublicDataCache::courseCategories()
             ->map(fn ($c) => CoursePresenter::category($c))->all()]);
     }
 
@@ -310,7 +311,7 @@ class CourseApiController extends ApiController
         return $this->success([
             'instructor' => CoursePresenter::instructor($instructor->load('documents'), self: true),
             'courses' => $courses->map(fn ($c) => CoursePresenter::course($c, ['manage' => true]))->all(),
-            'categories' => CourseCategory::query()->where('is_active', true)->orderBy('sort_order')->get()
+            'categories' => PublicDataCache::courseCategories()
                 ->map(fn ($c) => CoursePresenter::category($c))->all(),
             'enrollments' => $enrollments->map(fn ($e) => CoursePresenter::enrollment($e, admin: true))->all(),
             'submissions' => $submissions->map(fn ($s) => CoursePresenter::submission($s, manage: true))->all(),

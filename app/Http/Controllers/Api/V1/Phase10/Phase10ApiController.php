@@ -219,9 +219,14 @@ class Phase10ApiController extends ApiController
     }
     public function pushSubscribe(Request $request): JsonResponse
     {
-        $data = $request->validate(['endpoint' => ['required', 'url', 'max:2000'], 'keys' => ['nullable', 'array']]);
+        $data = $request->validate(['endpoint' => ['required', 'url', 'max:2000', 'starts_with:https://'], 'keys' => ['required', 'array'], 'keys.p256dh' => ['required', 'string', 'max:255'], 'keys.auth' => ['required', 'string', 'max:255']]);
         $sub = $this->notifications->subscribePush($request->user(), $data['endpoint'], $data['keys'] ?? null, $request->userAgent());
         return $this->success(['id' => $sub->id], null, 201);
+    }
+    public function pushUnsubscribe(Request $request): JsonResponse
+    {
+        $data = $request->validate(['endpoint' => ['required', 'url', 'max:2000']]);
+        return $this->success(['removed' => $this->notifications->unsubscribePush($request->user(), $data['endpoint'])]);
     }
 
     // Admin

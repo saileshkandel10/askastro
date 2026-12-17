@@ -13,11 +13,30 @@ const configured = Object.fromEntries(props.preferences.map(p => [p.channel, p.c
 function save() {
     router.put('/notifications/preferences', { preferences: props.preferences.map(p => ({ channel: p.channel, category: p.category, enabled: !!state[`${p.channel}:${p.category}`] })) });
 }
+function urlBase64ToUint8Array(base64String) {
+    const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+    const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+    const raw = atob(base64);
+    return Uint8Array.from([...raw].map((c) => c.charCodeAt(0)));
+}
 async function enablePush() {
     if (!('serviceWorker' in navigator) || !('PushManager' in window) || !props.vapid_public_key) return;
+    const permission = await Notification.requestPermission();
+    if (permission !== 'granted') return;
     const reg = await navigator.serviceWorker.ready;
-    const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: props.vapid_public_key });
+    const sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(props.vapid_public_key),
+    });
     router.post('/notifications/push-subscribe', sub.toJSON());
+}
+async function disablePush() {
+    if (!('serviceWorker' in navigator)) return;
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.getSubscription();
+    if (!sub) return;
+    router.post('/notifications/push-unsubscribe', { endpoint: sub.endpoint });
+    await sub.unsubscribe();
 }
 </script>
 <template>
@@ -40,13 +59,14 @@ async function enablePush() {
             <div class="mt-5 flex gap-3">
                 <AppButton @click="save">{{ t('app.phase10.admin.save') }}</AppButton>
                 <AppButton v-if="vapid_public_key" variant="secondary" @click="enablePush">{{ t('app.phase10.notifications.push_subscribe') }}</AppButton>
+                <AppButton v-if="vapid_public_key" variant="ghost" @click="disablePush">{{ t('app.phase11.push.unsubscribe') }}</AppButton>
             </div>
         </AppCard>
         <div class="mt-8 space-y-3">
             <AppCard v-for="n in notifications" :key="n.id" :class="n.read_at ? 'opacity-70' : ''">
                 <p class="font-semibold">{{ n.data?.subject || n.data?.key }}</p>
                 <p class="text-sm text-navy-600">{{ n.data?.body }}</p>
-                <button v-if="!n.read_at" class="mt-2 text-sm text-royal-800 underline" @click="router.post(`/notifications/${n.id}/read`)">Mark read</button>
+                <button v-if="!n.read_at" class="mt-2 text-sm text-royal-800 underline" @click="router.post(`/notifications/${n.id}/read`)">{{ t('app.phase11.push.mark_read') }}</button>
             </AppCard>
         </div>
     </AppLayout>

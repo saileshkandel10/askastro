@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Web\Shop;
 
 use App\Http\Controllers\Concerns\ShopResponses;
+use App\Modules\Platform\Services\PublicDataCache;
 use App\Http\Controllers\Controller;
 use App\Modules\Audit\Services\AuditLogger;
 use App\Modules\Finance\Models\AstrologerEarning;
@@ -50,7 +51,7 @@ class ShopVendorController extends Controller
 
         return Inertia::render('Shop/Vendor/Apply', [
             'vendor' => ShopPresenter::vendor($vendor),
-            'provinces' => ShopProvince::query()->where('is_active', true)->orderBy('sort_order')->get()
+            'provinces' => PublicDataCache::shopProvinces()
                 ->map(fn ($p) => ShopPresenter::province($p))->all(),
             'terms_version' => (string) $this->settings->get('shop.terms_version', '1.0'),
             'terms_text' => (string) $this->settings->get('shop.terms_text', ''),
@@ -138,7 +139,7 @@ class ShopVendorController extends Controller
         return Inertia::render('Shop/Vendor/Dashboard', [
             'vendor' => ShopPresenter::vendor($vendor),
             'products' => $products->map(fn ($p) => ShopPresenter::product($p, manage: true))->all(),
-            'categories' => ShopCategory::query()->where('is_active', true)->orderBy('sort_order')->get()
+            'categories' => PublicDataCache::shopCategories()
                 ->map(fn ($c) => ShopPresenter::category($c))->all(),
             'sub_orders' => $subOrders->map(fn ($s) => ShopPresenter::subOrder($s, manage: true) + [
                 'order_reference' => $s->order?->reference,

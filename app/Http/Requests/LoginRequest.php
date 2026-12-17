@@ -21,6 +21,7 @@ class LoginRequest extends FormRequest
             'password' => ['required', 'string'],
             'remember' => ['sometimes', 'boolean'],
             'device_name' => ['sometimes', 'string', 'max:255'],
+            'two_factor_code' => ['sometimes', 'string', 'max:32'],
         ];
     }
 }

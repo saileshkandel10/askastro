@@ -16,6 +16,7 @@ use App\Modules\Identity\Policies\UserAddressPolicy;
 use App\Modules\Identity\Policies\UserDevicePolicy;
 use App\Modules\Identity\Policies\UserPolicy;
 use App\Modules\Settings\Models\Setting;
+use App\Modules\Platform\Services\PublicDataCache;
 use App\Modules\Settings\Services\SettingsService;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -31,6 +32,9 @@ class AppServiceProvider extends ServiceProvider
         // RTC provider adapter point (Agora now; ZegoCloud documented in
         // app/Modules/Consultations/Rtc/README.md — swap this binding).
         $this->app->bind(RtcProvider::class, AgoraProvider::class);
+        // Phase 11: one pricing engine per request so its rules memo
+        // is shared across a listing page but never across requests.
+        $this->app->scoped(\App\Modules\Astrologers\Services\PricingEngine::class);
     }
 
     public function boot(): void
@@ -82,6 +86,13 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(15)->by($key);
         });
 
+        // Phase 11: MFA challenge/enrollment attempts.
+        RateLimiter::for('two-factor', function (Request $request) {
+            $key = ($request->user()?->id ?: $request->session()->get('mfa_pending_user_id') ?: 'guest').'|'.$request->ip().'|'.($request->route()?->getName() ?? $request->path());
+
+            return Limit::perMinute(5)->by($key);
+        });
+
         RateLimiter::for('api', function (Request $request) {
             return Limit::perMinute(60)->by($request->user()?->id ?: $request->ip());
         });
@@ -95,6 +106,15 @@ class AppServiceProvider extends ServiceProvider
             \App\Modules\Finance\Events\PaymentCompleted::class,
             \App\Modules\Marketing\Listeners\QualifyReferralOnPayment::class,
         );
+
+        \App\Modules\Astrologers\Models\PricingRule::saved(fn () => app(\App\Modules\Astrologers\Services\PricingEngine::class)->clearRulesMemo());
+        \App\Modules\Astrologers\Models\PricingRule::deleted(fn () => app(\App\Modules\Astrologers\Services\PricingEngine::class)->clearRulesMemo());
+
+        // Phase 11: public reference-data cache invalidation.
+        foreach (array_keys(PublicDataCache::INVALIDATION_MAP) as $model) {
+            $model::saved(fn () => PublicDataCache::forgetFor($model));
+            $model::deleted(fn () => PublicDataCache::forgetFor($model));
+        }
 
         $this->applySettingsDrivenMailConfig();
     }
