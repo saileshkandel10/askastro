@@ -1,6 +1,7 @@
 # ASK ASTRO — Agent Notes
 
 Read `docs/MASTER_INSTRUCTIONS.md` and `docs/IMPLEMENTATION_PLAN.md` before any phase work.
+Phase 8 status/AstroShop rules/run commands: `docs/PHASE_8.md`.
 Phase 7 status/e-Puja rules/run commands: `docs/PHASE_7.md`. Phase 6 status/AI+live credentials/run commands: `docs/PHASE_6.md`.
 Phase 5 status/provider decision/accuracy/run commands: `docs/PHASE_5.md`
 (provider evaluation: `docs/astrology/provider-evaluation.md`). Phase 4
@@ -22,7 +23,7 @@ panel — keep it that way for new modules (shared services/requests, envelope, 
 - Fixed stack: Laravel 13, PHP 8.3+, Vue 3 + Inertia, Tailwind, MySQL 8, Redis, Sanctum,
   Reverb, Horizon, PWA, Pest, versioned REST API (`/api/v1`), Lucide icons. No Filament.
 - Modular monolith: domain code in `app/Modules/{Identity,Settings,Audit,Admin,Platform,
-  Notifications,Localization,Astrologers,Finance,Consultations,Astrology,Ai,Live,Stories,Puja}` with services; controllers stay thin.
+  Notifications,Localization,Astrologers,Finance,Consultations,Astrology,Ai,Live,Stories,Puja,Shop}` with services; controllers stay thin.
   Consultation lifecycle/billing are server-controlled (`ConsultationService`/
   `ConsultationBillingService`); Agora certificate server-side only, short-lived tokens.
   Astrology calculations stay server-side behind `AstrologyProviderInterface`; the
@@ -43,6 +44,15 @@ panel — keep it that way for new modules (shared services/requests, envelope, 
   snapshots, wallet hold at payment -> capture on customer confirm/auto-confirm
   after dispute window, tiered cancellation release/capture, post-capture
   refund clawback via Finance; provider double-booking prevented under lock.
+  AstroShop (`app/Modules/Shop`): multi-vendor commerce; seeded category names
+  + provinces only, no fake products, disclaimer fields, no authenticity/healing
+  claims; vendor role on approval only, KYC private disk, payout encrypted/masked;
+  product moderation draft/pending/approved/published; commission
+  vendor>category>global snapshotted per line, shipping flat/zone/free-above from
+  settings; stock reserved under row locks at checkout (expiry job releases),
+  decrement on shipment, adjustment logs + reconciliation; wallet/gateway/COD
+  capture through Finance ledger, partial refunds claw back vendor earnings
+  (receivable if short), earnings settle/withdraw via Finance.
   Reference-data
   definitions shared web+API: `app/Modules/Admin/ReferenceDataDefinitions.php`;
   admin mutations go through `AdminManagementService` (audited).

@@ -21,6 +21,7 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -84,6 +85,12 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('api', function (Request $request) {
             return Limit::perMinute(60)->by($request->user()?->id ?: $request->ip());
         });
+        // Phase 8: verified gateway payments settle AstroShop orders.
+        Event::listen(
+            \App\Modules\Finance\Events\PaymentCompleted::class,
+            \App\Modules\Shop\Listeners\SettleShopGatewayPayment::class,
+        );
+
         $this->applySettingsDrivenMailConfig();
     }
 

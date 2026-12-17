@@ -44,3 +44,8 @@ use App\Modules\Puja\Jobs\PujaAutoConfirmJob;
 
 // Phase 7 e-Puja: auto-confirm completed bookings after the dispute window.
 Schedule::job(new PujaAutoConfirmJob)->hourly()->withoutOverlapping();
+
+use App\Modules\Shop\Jobs\ExpireShopOrdersJob;
+
+// Phase 8 AstroShop: release expired stock reservations / unpaid orders.
+Schedule::job(new ExpireShopOrdersJob)->everyFiveMinutes()->withoutOverlapping();

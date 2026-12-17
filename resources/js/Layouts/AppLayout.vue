@@ -54,6 +54,7 @@ function logout() {
                     <Link href="/live" class="text-sm font-medium text-navy-100 hover:text-gold-300">{{ t('app.nav.live') }}</Link>
                     <Link href="/stories" class="text-sm font-medium text-navy-100 hover:text-gold-300">{{ t('app.stories.title') }}</Link>
                     <Link href="/e-puja" class="text-sm font-medium text-navy-100 hover:text-gold-300">{{ t('app.puja.nav') }}</Link>
+                    <Link href="/shop" class="text-sm font-medium text-navy-100 hover:text-gold-300">{{ t('app.shop.nav') }}</Link>
                     <Link href="/astrologer/apply" class="text-sm font-medium text-navy-100 hover:text-gold-300">{{ t('app.astrologer.become') }}</Link>
                     <template v-if="user">
                         <Link href="/dashboard" class="inline-flex items-center gap-1.5 text-sm font-medium text-navy-100 hover:text-gold-300">
@@ -100,6 +101,8 @@ function logout() {
                 <Link href="/live" class="block rounded-control px-3 py-2.5 text-sm hover:bg-white/10">{{ t('app.nav.live') }}</Link>
                 <Link href="/stories" class="block rounded-control px-3 py-2.5 text-sm hover:bg-white/10">{{ t('app.stories.title') }}</Link>
                 <Link href="/e-puja" class="block rounded-control px-3 py-2.5 text-sm hover:bg-white/10">{{ t('app.puja.nav') }}</Link>
+                <Link href="/shop" class="block rounded-control px-3 py-2.5 text-sm hover:bg-white/10">{{ t('app.shop.nav') }}</Link>
+                <Link href="/shop/cart" class="block rounded-control px-3 py-2.5 text-sm hover:bg-white/10">{{ t('app.shop.cart') }}</Link>
                 <Link href="/astrologer/apply" class="block rounded-control px-3 py-2.5 text-sm hover:bg-white/10">{{ t('app.astrologer.become') }}</Link>
                 <template v-if="user">
                     <Link href="/dashboard" class="block rounded-control px-3 py-2.5 text-sm hover:bg-white/10">{{ t('app.nav.dashboard') }}</Link>

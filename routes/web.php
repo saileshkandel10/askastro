@@ -55,6 +55,10 @@ use App\Http\Controllers\Web\Puja\AdminPujaController;
 use App\Http\Controllers\Web\Puja\PujaBookingController;
 use App\Http\Controllers\Web\Puja\PujaController;
 use App\Http\Controllers\Web\Puja\PujaProviderController;
+use App\Http\Controllers\Web\Shop\AdminShopController;
+use App\Http\Controllers\Web\Shop\ShopController;
+use App\Http\Controllers\Web\Shop\ShopOrderController;
+use App\Http\Controllers\Web\Shop\ShopVendorController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -96,6 +100,16 @@ Route::post('/stories/{story}/view', [StoryController::class, 'view'])
 Route::get('/e-puja', [PujaController::class, 'index'])->name('puja.index');
 Route::get('/e-puja/{slug}', [PujaController::class, 'show'])
     ->where('slug', '(?!bookings$|provider$)[a-z0-9-]+')->name('puja.show');
+
+// Phase 8 AstroShop: public catalog + guest cart (server-side, token cookie).
+Route::get('/shop', [ShopController::class, 'index'])->name('shop.index');
+Route::get('/shop/cart', [ShopController::class, 'cart'])->name('shop.cart');
+Route::post('/shop/cart/items', [ShopController::class, 'addCartItem'])->middleware('throttle:60,1')->name('shop.cart.items.store');
+Route::put('/shop/cart/items', [ShopController::class, 'updateCartItem'])->middleware('throttle:60,1')->name('shop.cart.items.update');
+Route::delete('/shop/cart/items/{variant}', [ShopController::class, 'removeCartItem'])->whereNumber('variant')->name('shop.cart.items.destroy');
+Route::post('/shop/cart/coupon', [ShopController::class, 'applyCoupon'])->middleware('throttle:30,1')->name('shop.cart.coupon');
+Route::get('/shop/{slug}', [ShopController::class, 'show'])
+    ->where('slug', '(?!cart$|checkout$|orders$|vendor$|wishlist$)[a-z0-9-]+')->name('shop.show');
 
 // Payment provider browser return: signature + status lookup decide credit.
 Route::get('/payments/return/{provider}', [WalletController::class, 'paymentReturn'])->name('payments.return');
@@ -291,6 +305,44 @@ Route::middleware('auth')->group(function () {
             Route::post('/bookings/{uuid}/evidence', [PujaProviderController::class, 'storeEvidence'])->middleware('permission:puja.provider.operate')->name('bookings.evidence');
             Route::post('/bookings/{uuid}/complete', [PujaProviderController::class, 'complete'])->middleware('permission:puja.provider.operate')->name('bookings.complete');
             Route::get('/bookings/{uuid}/evidence/{evidence}/download', [PujaProviderController::class, 'downloadEvidence'])->whereNumber('evidence')->name('bookings.evidence.download');
+        });
+
+// Phase 8 AstroShop: checkout, orders, wishlist, vendor area.
+        Route::middleware('permission:shop.buy')->group(function () {
+            Route::get('/shop/checkout', [ShopController::class, 'checkout'])->name('shop.checkout');
+            Route::post('/shop/checkout', [ShopOrderController::class, 'store'])->middleware('throttle:30,1')->name('shop.checkout.store');
+            Route::post('/shop/cart/merge', [ShopController::class, 'mergeCart'])->name('shop.cart.merge');
+            Route::get('/shop/wishlist', [ShopController::class, 'wishlist'])->name('shop.wishlist');
+            Route::post('/shop/wishlist/{product}', [ShopController::class, 'toggleWishlist'])->whereNumber('product')->name('shop.wishlist.toggle');
+            Route::prefix('shop/orders')->name('shop.orders.')->group(function () {
+                Route::get('/', [ShopOrderController::class, 'index'])->name('index');
+                Route::get('/{uuid}', [ShopOrderController::class, 'show'])->name('show');
+                Route::post('/{uuid}/pay', [ShopOrderController::class, 'pay'])->middleware('throttle:30,1')->name('pay');
+                Route::post('/{uuid}/cancel', [ShopOrderController::class, 'cancel'])->name('cancel');
+                Route::post('/{uuid}/return', [ShopOrderController::class, 'requestReturn'])->name('return');
+                Route::get('/{uuid}/invoice', [ShopOrderController::class, 'invoice'])->name('invoice');
+            });
+        });
+        Route::prefix('shop/vendor')->name('shop.vendor.')->group(function () {
+            Route::get('/apply', [ShopVendorController::class, 'apply'])->name('apply');
+            Route::put('/apply', [ShopVendorController::class, 'updateApplication'])->name('apply.update');
+            Route::post('/apply/submit', [ShopVendorController::class, 'submitApplication'])->name('apply.submit');
+            Route::post('/apply/documents', [ShopVendorController::class, 'storeDocument'])->name('documents.store');
+            Route::delete('/apply/documents/{document}', [ShopVendorController::class, 'destroyDocument'])->whereNumber('document')->name('documents.destroy');
+            Route::get('/apply/documents/{document}/download', [ShopVendorController::class, 'downloadDocument'])->whereNumber('document')->name('documents.download');
+            Route::middleware('permission:shop.vendor.operate')->group(function () {
+                Route::get('/', [ShopVendorController::class, 'dashboard'])->name('dashboard');
+                Route::post('/products', [ShopVendorController::class, 'storeProduct'])->name('products.store');
+                Route::put('/products/{product}', [ShopVendorController::class, 'updateProduct'])->whereNumber('product')->name('products.update');
+                Route::post('/products/{product}/transition', [ShopVendorController::class, 'transitionProduct'])->whereNumber('product')->name('products.transition');
+                Route::post('/products/{product}/images', [ShopVendorController::class, 'storeImage'])->whereNumber('product')->name('products.images.store');
+                Route::delete('/products/{product}/images/{image}', [ShopVendorController::class, 'destroyImage'])->whereNumber(['product', 'image'])->name('products.images.destroy');
+                Route::put('/variants/{variant}/inventory', [ShopVendorController::class, 'adjustInventory'])->whereNumber('variant')->name('variants.inventory');
+                Route::post('/sub-orders/{uuid}/transition', [ShopVendorController::class, 'transitionSubOrder'])->name('sub-orders.transition');
+                Route::post('/sub-orders/{uuid}/collect-cod', [ShopVendorController::class, 'collectCod'])->name('sub-orders.collect-cod');
+                Route::post('/payout-methods', [ShopVendorController::class, 'storePayoutMethod'])->name('payout-methods.store');
+                Route::post('/withdraw', [ShopVendorController::class, 'withdraw'])->name('withdraw');
+            });
         });
 
         // Astrologer onboarding (any signed-in user may apply; the
@@ -624,6 +676,50 @@ Route::middleware('auth')->group(function () {
                         ->middleware('permission:puja.refunds.manage')->name('bookings.refund');
                     Route::post('/bookings/{uuid}/resolve-dispute', [AdminPujaController::class, 'resolveDispute'])
                         ->middleware('permission:puja.disputes.resolve')->name('bookings.resolve-dispute');
+                });
+
+// Phase 8 AstroShop admin.
+                Route::prefix('shop')->name('shop.')->group(function () {
+                    Route::get('/', [AdminShopController::class, 'index'])
+                        ->middleware('permission:shop.reports.view')->name('index');
+                    Route::get('/vendors', [AdminShopController::class, 'vendors'])
+                        ->middleware('permission:shop.vendors.view')->name('vendors');
+                    Route::post('/vendors/{vendor}/review', [AdminShopController::class, 'reviewVendor'])->whereNumber('vendor')
+                        ->middleware('permission:shop.vendors.review')->name('vendors.review');
+                    Route::put('/vendors/{vendor}/commission', [AdminShopController::class, 'vendorCommission'])->whereNumber('vendor')
+                        ->middleware('permission:shop.settings.manage')->name('vendors.commission');
+                    Route::get('/products', [AdminShopController::class, 'products'])
+                        ->middleware('permission:shop.catalog.manage')->name('products');
+                    Route::post('/products/{product}/moderate', [AdminShopController::class, 'moderateProduct'])->whereNumber('product')
+                        ->middleware('permission:shop.catalog.manage')->name('products.moderate');
+                    Route::post('/categories', [AdminShopController::class, 'storeCategory'])
+                        ->middleware('permission:shop.catalog.manage')->name('categories.store');
+                    Route::put('/categories/{category}', [AdminShopController::class, 'updateCategory'])->whereNumber('category')
+                        ->middleware('permission:shop.catalog.manage')->name('categories.update');
+                    Route::delete('/categories/{category}', [AdminShopController::class, 'destroyCategory'])->whereNumber('category')
+                        ->middleware('permission:shop.catalog.manage')->name('categories.destroy');
+                    Route::get('/orders', [AdminShopController::class, 'orders'])
+                        ->middleware('permission:shop.orders.view')->name('orders');
+                    Route::post('/sub-orders/{uuid}/transition', [AdminShopController::class, 'transitionSubOrder'])
+                        ->middleware('permission:shop.orders.manage')->name('sub-orders.transition');
+                    Route::post('/orders/{uuid}/cancel', [AdminShopController::class, 'cancelOrder'])
+                        ->middleware('permission:shop.orders.manage')->name('orders.cancel');
+                    Route::post('/orders/{uuid}/refund', [AdminShopController::class, 'refundOrder'])
+                        ->middleware('permission:shop.refunds.manage')->name('orders.refund');
+                    Route::post('/orders/{uuid}/collect-cod', [AdminShopController::class, 'collectCod'])
+                        ->middleware('permission:shop.orders.manage')->name('orders.collect-cod');
+                    Route::post('/returns/{return}/review', [AdminShopController::class, 'reviewReturn'])->whereNumber('return')
+                        ->middleware('permission:shop.returns.manage')->name('returns.review');
+                    Route::post('/coupons', [AdminShopController::class, 'storeCoupon'])
+                        ->middleware('permission:shop.coupons.manage')->name('coupons.store');
+                    Route::put('/coupons/{coupon}', [AdminShopController::class, 'updateCoupon'])->whereNumber('coupon')
+                        ->middleware('permission:shop.coupons.manage')->name('coupons.update');
+                    Route::delete('/coupons/{coupon}', [AdminShopController::class, 'destroyCoupon'])->whereNumber('coupon')
+                        ->middleware('permission:shop.coupons.manage')->name('coupons.destroy');
+                    Route::put('/settings', [AdminShopController::class, 'updateSettings'])
+                        ->middleware('permission:shop.settings.manage')->name('settings.update');
+                    Route::put('/variants/{variant}/inventory', [AdminShopController::class, 'adjustInventory'])->whereNumber('variant')
+                        ->middleware('permission:shop.orders.manage')->name('variants.inventory');
                 });
 
                 // Any-of permission check lives in the controller (ai/live/stories admin).

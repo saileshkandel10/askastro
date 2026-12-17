@@ -29,6 +29,7 @@ class DatabaseSeeder extends Seeder
             LiveSeeder::class,
             StoriesSeeder::class,
             PujaSeeder::class,
+            ShopSeeder::class,
         ]);
     }
 }

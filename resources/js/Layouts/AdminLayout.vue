@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import {
     Activity, BarChart3, BellRing, Bot, Coins, Flag, Flame, Gift, Globe, KeyRound, Languages, LayoutDashboard,
-    MessageCircle, MoonStar, Radio, Scale, ScrollText, Settings, ShieldCheck, Sparkles, SunMoon, UserCog, Users, Wallet,
+    MessageCircle, MoonStar, Package, Radio, Scale, ScrollText, Settings, ShieldCheck, ShoppingBag, Sparkles, SunMoon, UserCog, Users, Wallet,
 } from 'lucide-vue-next';
 import { useI18n } from 'vue-i18n';
 import DashboardShell from '@/Components/DashboardShell.vue';
@@ -40,6 +40,10 @@ const sections = [
     { key: 'puja', href: '/admin/puja', label: () => t('app.puja.admin.title'), icon: Flame, permission: 'puja.bookings.view' },
     { key: 'puja-catalog', href: '/admin/puja/catalog', label: () => t('app.puja.admin.catalog'), icon: Flame, permission: 'puja.catalog.manage' },
     { key: 'puja-providers', href: '/admin/puja/providers', label: () => t('app.puja.admin.providers'), icon: Users, permission: 'puja.providers.view' },
+    { key: 'shop', href: '/admin/shop', label: () => t('app.shop.admin.title'), icon: ShoppingBag, permission: 'shop.reports.view' },
+    { key: 'shop-vendors', href: '/admin/shop/vendors', label: () => t('app.shop.admin.vendors'), icon: Users, permission: 'shop.vendors.view' },
+    { key: 'shop-products', href: '/admin/shop/products', label: () => t('app.shop.admin.products'), icon: Package, permission: 'shop.catalog.manage' },
+    { key: 'shop-orders', href: '/admin/shop/orders', label: () => t('app.shop.admin.orders'), icon: ShoppingBag, permission: 'shop.orders.view' },
     { key: 'reports-phase6', href: '/admin/reports/phase6', label: () => t('app.reports6.title'), icon: BarChart3, anyPermission: ['ai.admin.view', 'live.admin.view', 'stories.admin.view'] },
     { key: 'settings', href: '/admin/settings', label: () => t('app.admin.configuration'), icon: Settings, permission: 'settings.view' },
     { key: 'feature-flags', href: '/admin/feature-flags', label: () => t('app.admin.feature_flags'), icon: Flag, permission: 'feature-flags.view' },

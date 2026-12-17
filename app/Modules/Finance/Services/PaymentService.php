@@ -4,6 +4,7 @@ namespace App\Modules\Finance\Services;
 
 use App\Models\User;
 use App\Modules\Audit\Services\AuditLogger;
+use App\Modules\Finance\Events\PaymentCompleted;
 use App\Modules\Finance\Exceptions\ProviderNotConfiguredException;
 use App\Modules\Finance\Models\CoinPackage;
 use App\Modules\Finance\Models\Invoice;
@@ -82,6 +83,71 @@ class PaymentService
             'status' => 'pending',
             'idempotency_key' => $idempotencyKey,
             'expires_at' => now()->addMinutes((int) $this->settings->get('finance.payment_expiry_minutes', 30)),
+        ]);
+
+        try {
+            $initiation = $provider->initiate($payment);
+        } catch (\Throwable $e) {
+            $payment->update(['status' => 'failed', 'failure_reason' => $e->getMessage()]);
+            throw $e;
+        }
+
+        $payment->update([
+            'status' => $providerKey === 'manual' ? 'pending' : 'processing',
+            'provider_reference' => $initiation['reference'] ?? null,
+            'transaction_uuid' => $initiation['transaction_uuid'] ?? $payment->uuid,
+            'request_payload' => $provider instanceof BaseProvider
+                ? $provider->redact($initiation['fields'] ?? [])
+                : ($initiation['fields'] ?? []),
+            'metadata' => array_merge($payment->metadata ?? [], ['initiation' => [
+                'type' => $initiation['type'], 'url' => $initiation['url'], 'method' => $initiation['method'],
+                'fields' => $initiation['fields'] ?? [],
+            ]]),
+        ]);
+
+        return ['payment' => $payment->fresh(), 'initiation' => $initiation];
+    }
+
+    /**
+     * Initiate a gateway payment for an AstroShop order (Phase 8). The
+     * amount is the server-computed order total; on verified completion
+     * the wallet is credited as usual and PaymentCompleted lets the
+     * shop settle the order from the wallet — never simulated success.
+     * Idempotent per key: a repeat returns the existing initiation.
+     *
+     * @return array{payment:Payment, initiation:array}
+     */
+    public function initiateForShopOrder(User $user, string $providerKey, int $amountPaisa, string $idempotencyKey, string $shopOrderUuid): array
+    {
+        $provider = $this->providers->provider($providerKey);
+        if (! $provider->configured()) {
+            throw new ProviderNotConfiguredException($providerKey);
+        }
+        if ($amountPaisa <= 0) {
+            throw new InvalidArgumentException('Order amount must be positive.');
+        }
+
+        if ($existing = Payment::query()->where('idempotency_key', $idempotencyKey)->first()) {
+            if ($existing->user_id !== $user->id) {
+                throw new InvalidArgumentException('Idempotency key already used.');
+            }
+
+            return ['payment' => $existing, 'initiation' => $existing->metadata['initiation'] ?? ['type' => 'redirect', 'url' => null, 'method' => 'GET', 'fields' => []]];
+        }
+
+        $wallet = $this->wallets->customerWallet($user, 'NPR');
+        $payment = Payment::create([
+            'uuid' => (string) Str::uuid(),
+            'user_id' => $user->id,
+            'wallet_id' => $wallet->id,
+            'provider' => $providerKey,
+            'purpose' => 'shop_order',
+            'amount_paisa' => $amountPaisa,
+            'currency' => 'NPR',
+            'status' => 'pending',
+            'idempotency_key' => $idempotencyKey,
+            'expires_at' => now()->addMinutes((int) $this->settings->get('shop.reservation_minutes', 60)),
+            'metadata' => ['shop_order_uuid' => $shopOrderUuid],
         ]);
 
         try {
@@ -192,6 +258,10 @@ class PaymentService
                     }
                     $this->issueInvoice($locked);
                     $locked->user->notify(new FinanceNotification('wallet_recharged', $locked->amount_paisa, $locked->currency));
+                    // Domain listeners (AstroShop gateway orders) settle
+                    // against the just-credited wallet. Fired inside the
+                    // transaction; a listener failure rolls back credit.
+                    PaymentCompleted::dispatch($locked);
                     break;
                 case 'failed':
                 case 'cancelled':

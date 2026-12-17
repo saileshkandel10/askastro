@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue';
-import { Bot, CalendarDays, Flame, Gift, Heart, HeartHandshake, LayoutDashboard, MapPin, MessageCircle, MonitorSmartphone, MoonStar, Radio, ShieldCheck, Sparkles, SunMoon, UserRound, Wallet } from 'lucide-vue-next';
+import { Bot, CalendarDays, Flame, Gift, Heart, HeartHandshake, LayoutDashboard, MapPin, MessageCircle, MonitorSmartphone, MoonStar, Package, Radio, ShieldCheck, ShoppingBag, Sparkles, SunMoon, UserRound, Wallet } from 'lucide-vue-next';
 import { useI18n } from 'vue-i18n';
 import DashboardShell from '@/Components/DashboardShell.vue';
 import { usePermissions } from '@/composables/permissions';
@@ -26,11 +26,18 @@ const navItems = computed(() => {
         { href: '/e-puja', label: t('app.puja.nav'), icon: Flame, active: props.active === 'puja' },
         { href: '/e-puja/bookings', label: t('app.puja.my_bookings'), icon: CalendarDays, active: props.active === 'puja-bookings' },
         { href: '/e-puja/provider/apply', label: t('app.puja.become_provider'), icon: Flame, active: props.active === 'puja-apply' },
+        { href: '/shop', label: t('app.shop.nav'), icon: ShoppingBag, active: props.active === 'shop' },
+        { href: '/shop/orders', label: t('app.shop.my_orders'), icon: Package, active: props.active === 'shop-orders' },
+        { href: '/shop/wishlist', label: t('app.shop.wishlist'), icon: Heart, active: props.active === 'shop-wishlist' },
+        { href: '/shop/vendor/apply', label: t('app.shop.become_vendor'), icon: ShoppingBag, active: props.active === 'shop-vendor-apply' },
         { href: '/astrologer/apply', label: t('app.astrologer.become'), icon: MoonStar, active: props.active === 'apply' },
         { href: '/profile', label: t('app.nav.profile'), icon: UserRound, active: props.active === 'profile' },
         { href: '/profile/addresses', label: t('app.nav.addresses'), icon: MapPin, active: props.active === 'addresses' },
         { href: '/profile/devices', label: t('app.nav.devices'), icon: MonitorSmartphone, active: props.active === 'devices' },
     ];
+    if (can('shop.vendor.operate')) {
+        items.push({ href: '/shop/vendor', label: t('app.shop.vendor.dashboard'), icon: ShoppingBag, active: props.active === 'shop-vendor' });
+    }
     if (can('puja.provider.operate')) {
         items.push({ href: '/e-puja/provider', label: t('app.puja.provider.dashboard'), icon: Flame, active: props.active === 'puja-provider' });
     }
