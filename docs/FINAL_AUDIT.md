@@ -170,7 +170,11 @@ zero drift after adjust/promo/reserve/release/service-debit.
   1.57 MB chunk warning pre-existing).
 - Race scripts (`finance-race-test.php`, `shop-race-test.php`):
   both PASSED on MySQL testing DB — wallet reserve race: one ok, one InsufficientFundsException, available=0/reserved=100000; shop last-item race: one ok, one ShopException, stock=1/reserved=1/available=0.
-- Vercel: VERCEL_RESULT. Health: HEALTH_RESULT.
+- Vercel: deployment for audit commit `5e64650` **READY**
+  (askastro-qsm7u8dqn-saileshkandel10.vercel.app). Health:
+  `GET /api/v1/health` **HTTP 200**, status ok, database ok
+  (2026-12-17 17:46 +0545). Preview only — ephemeral SQLite, not
+  production (see B-01).
 - Skipped tests: none. Failures: none after fixes (2 pre-existing
   assertions updated for F-07, documented above).
 
