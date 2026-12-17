@@ -21,7 +21,7 @@
         <meta name="twitter:description" content="{{ $seo['description'] ?? '' }}">
         @if (!empty($seo['og_image']))<meta name="twitter:image" content="{{ $seo['og_image'] }}">@endif
         @foreach (($seo['json_ld'] ?? []) as $ld)
-        <script type="application/ld+json">{!! json_encode($ld, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+        <script type="application/ld+json">{!! json_encode($ld, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) !!}</script>
         @endforeach
         <title inertia>{{ $seo['title'] ?? $platformSettings['name'] }}</title>
 

@@ -49,6 +49,7 @@ class WebPushSender
         if (($parts['scheme'] ?? '') !== 'https' || empty($parts['host'])) {
             throw new InvalidArgumentException('Push endpoint must be an https URL.');
         }
+        self::assertPublicHost((string) $parts['host']);
         $receiverPublic = self::base64UrlDecode((string) ($keys['p256dh'] ?? ''));
         $authSecret = self::base64UrlDecode((string) ($keys['auth'] ?? ''));
         if (strlen($receiverPublic) !== 65 || $receiverPublic[0] !== "\x04") {
@@ -74,6 +75,40 @@ class WebPushSender
             ->post($endpoint);
 
         return $response->status();
+    }
+
+    /**
+     * Final-audit fix (blind SSRF): a user-supplied push endpoint must not
+     * point at loopback/private/reserved addresses. IP literals and
+     * localhost are rejected outright; hostnames resolving to private
+     * addresses are rejected when resolution succeeds. (Residual DNS
+     * rebinding between check and connect is documented in FINAL_AUDIT.)
+     */
+    public static function assertPublicHost(string $host): void
+    {
+        $host = trim(strtolower($host), '[]');
+        if ($host === 'localhost' || str_ends_with($host, '.localhost') || str_ends_with($host, '.local') || str_ends_with($host, '.internal')) {
+            throw new InvalidArgumentException('Push endpoint host is not allowed.');
+        }
+        $ips = [];
+        if (filter_var($host, FILTER_VALIDATE_IP)) {
+            $ips = [$host];
+        } else {
+            $records = @dns_get_record($host, DNS_A + DNS_AAAA) ?: [];
+            foreach ($records as $record) {
+                if (! empty($record['ip'])) {
+                    $ips[] = $record['ip'];
+                }
+                if (! empty($record['ipv6'])) {
+                    $ips[] = $record['ipv6'];
+                }
+            }
+        }
+        foreach ($ips as $ip) {
+            if (! filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+                throw new InvalidArgumentException('Push endpoint host is not allowed.');
+            }
+        }
     }
 
     /** RFC 8291 aes128gcm encryption; exposed for tests. */

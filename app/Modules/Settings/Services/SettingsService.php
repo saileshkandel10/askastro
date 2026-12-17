@@ -276,6 +276,16 @@ class SettingsService
             if ($value instanceof UploadedFile) {
                 $group = explode('.', $key)[0];
                 $path = $value->store("settings/{$group}", 'public');
+                // Final-audit fix: SVG logos are stored on the public disk;
+                // strip script/event-handler content so a crafted SVG
+                // cannot execute same-origin when navigated to directly.
+                if (str_ends_with(strtolower($path), '.svg')) {
+                    $svg = (string) Storage::disk('public')->get($path);
+                    $svg = preg_replace('#<script\b[^>]*>.*?</script\s*>#is', '', $svg);
+                    $svg = preg_replace('#\son\w+\s*=\s*("[^"]*"|\'[^\']*\'|[^\s>]+)#i', '', $svg);
+                    $svg = preg_replace('#(href|xlink:href)\s*=\s*("javascript:[^"]*"|\'javascript:[^\']*\')#i', '$1="#"', $svg);
+                    Storage::disk('public')->put($path, $svg);
+                }
                 $old = $this->get($key);
                 $this->set($key, $path, actor: $actor, request: $request);
                 if (is_string($old) && $old !== '' && $old !== $path) {

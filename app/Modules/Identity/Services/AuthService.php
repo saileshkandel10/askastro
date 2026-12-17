@@ -64,10 +64,11 @@ class AuthService
                 'phone' => $data['phone'] ?? null,
             ]);
 
-            $defaultRole = (string) $this->settings->get('registration.default_role', 'customer');
-            $this->roles->assign($user, in_array($defaultRole, config('askastro.roles', []), true)
-                ? $defaultRole
-                : 'customer');
+            // Final-audit fix: public registration must never receive a
+            // privileged/operator role from a settings value (an admin
+            // setting default_role=super_admin would make every signup a
+            // super admin). Operator roles are granted on approval only.
+            $this->roles->assign($user, 'customer');
 
             if (! empty($data['terms'])) {
                 foreach (['terms', 'privacy'] as $type) {

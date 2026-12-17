@@ -37,7 +37,11 @@ class PujaBookingService
         if (! $this->settings->get('puja.enabled', true)) {
             throw new PujaException('puja_disabled', __('app.puja.errors.disabled'), 503);
         }
+        // Final-audit fix: scope the client key to the customer — the
+        // column is globally unique, so another customer's identical key
+        // previously caused a unique-violation 500.
         if (! empty($data['idempotency_key'])) {
+            $data['idempotency_key'] = 'u'.$customer->id.':'.$data['idempotency_key'];
             $existing = PujaBooking::query()->where('idempotency_key', $data['idempotency_key'])
                 ->where('customer_id', $customer->id)->first();
             if ($existing) {

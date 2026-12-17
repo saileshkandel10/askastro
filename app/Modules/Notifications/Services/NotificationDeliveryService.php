@@ -238,6 +238,16 @@ class NotificationDeliveryService
 
     public function subscribePush(User $user, string $endpoint, ?array $keys, ?string $userAgent = null): PushSubscription
     {
+        // Final-audit fixes: reject SSRF endpoints at subscribe time, and
+        // never reassign another user's endpoint to the caller.
+        WebPushSender::assertPublicHost((string) parse_url($endpoint, PHP_URL_HOST));
+        $existing = PushSubscription::query()->where('endpoint_hash', hash('sha256', $endpoint))->first();
+        if ($existing && $existing->user_id !== $user->id) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'endpoint' => [__('app.phase11.security.attachment_type_not_allowed')],
+            ]);
+        }
+
         return PushSubscription::query()->updateOrCreate(
             ['endpoint_hash' => hash('sha256', $endpoint)],
             ['user_id' => $user->id, 'endpoint' => $endpoint, 'keys' => $keys, 'user_agent' => $userAgent],

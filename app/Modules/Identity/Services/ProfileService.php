@@ -152,5 +152,8 @@ class ProfileService
         }
 
         $user->forceFill(['password' => Hash::make($newPassword)])->save();
+        // Final-audit fix: revoke API tokens on password change (web flow
+        // previously left 30-day Sanctum tokens valid; API flow already did).
+        $user->tokens()->delete();
     }
 }

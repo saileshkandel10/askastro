@@ -131,8 +131,14 @@ class PaymentService
             if ($existing->user_id !== $user->id) {
                 throw new InvalidArgumentException('Idempotency key already used.');
             }
-
-            return ['payment' => $existing, 'initiation' => $existing->metadata['initiation'] ?? ['type' => 'redirect', 'url' => null, 'method' => 'GET', 'fields' => []]];
+            if (! in_array($existing->status, ['failed', 'expired', 'cancelled'], true)) {
+                return ['payment' => $existing, 'initiation' => $existing->metadata['initiation'] ?? ['type' => 'redirect', 'url' => null, 'method' => 'GET', 'fields' => []]];
+            }
+            // Final-audit fix: the shop key is server-fixed per order, so a
+            // terminal (expired/failed) attempt must not block paying the
+            // order forever — mint a fresh attempt under a suffixed key.
+            $attempt = Payment::query()->where('idempotency_key', 'like', $idempotencyKey.':retry:%')->count() + 1;
+            $idempotencyKey = $idempotencyKey.':retry:'.$attempt;
         }
 
         $wallet = $this->wallets->customerWallet($user, 'NPR');
@@ -297,17 +303,39 @@ class PaymentService
                 && $provider->verifyWebhookSignature($payload, $request->header('Stripe-Signature'));
         }
 
-        $webhook = PaymentWebhook::query()->firstOrCreate(
-            ['provider' => $providerKey, 'event_id' => $eventId],
-            ['event_type' => $eventType, 'signature_valid' => $signatureValid, 'payload' => $decoded],
-        );
+        // Final-audit fix: an invalid-signature delivery must not poison
+        // the event id — previously it was stored as processed, so the
+        // genuine signed retry was discarded as a duplicate and the
+        // payment never credited. Only valid deliveries are recorded as
+        // processed; a later valid delivery for the same event processes.
+        if (! $signatureValid) {
+            PaymentWebhook::query()->firstOrCreate(
+                ['provider' => $providerKey, 'event_id' => $eventId],
+                ['event_type' => $eventType, 'signature_valid' => false, 'payload' => $decoded,
+                    'processing_result' => 'invalid_signature'],
+            );
+
+            return ['duplicate' => false, 'invalid_signature' => true,
+                'webhook' => PaymentWebhook::query()->where('provider', $providerKey)->where('event_id', $eventId)->first()];
+        }
+
+        try {
+            $webhook = PaymentWebhook::query()->firstOrCreate(
+                ['provider' => $providerKey, 'event_id' => $eventId],
+                ['event_type' => $eventType, 'signature_valid' => true, 'payload' => $decoded],
+            );
+        } catch (\Illuminate\Database\QueryException) {
+            // Concurrent duplicate delivery won the unique-index race.
+            $webhook = PaymentWebhook::query()->where('provider', $providerKey)
+                ->where('event_id', $eventId)->firstOrFail();
+        }
         if ($webhook->processed_at !== null) {
             return ['duplicate' => true, 'webhook' => $webhook];
         }
-        if (! $signatureValid) {
-            $webhook->update(['processed_at' => now(), 'processing_result' => 'invalid_signature']);
-
-            return ['duplicate' => false, 'invalid_signature' => true, 'webhook' => $webhook];
+        if (! $webhook->signature_valid) {
+            // Earlier invalid delivery poisoned the row; this valid
+            // delivery supersedes it.
+            $webhook->update(['signature_valid' => true, 'payload' => $decoded, 'processing_result' => null]);
         }
 
         $result = 'ignored';
@@ -369,13 +397,13 @@ class PaymentService
      * via adjustment/payable outside this flow), then provider refund
      * where supported, otherwise a manual record with reference.
      */
-    public function refund(Payment $payment, int $amountPaisa, string $reason, User $admin, ?string $manualReference = null): PaymentRefund
+    public function refund(Payment $payment, int $amountPaisa, string $reason, User $admin, ?string $manualReference = null, ?string $clientIdempotencyKey = null): PaymentRefund
     {
         if ($amountPaisa <= 0) {
             throw new InvalidArgumentException('Refund amount must be positive.');
         }
 
-        return DB::transaction(function () use ($payment, $amountPaisa, $reason, $admin, $manualReference) {
+        return DB::transaction(function () use ($payment, $amountPaisa, $reason, $admin, $manualReference, $clientIdempotencyKey) {
             $locked = Payment::query()->whereKey($payment->id)->lockForUpdate()->first();
             if (! in_array($locked->status, ['completed', 'partially_refunded'], true)) {
                 throw new InvalidArgumentException('Only completed payments can be refunded.');
@@ -386,6 +414,16 @@ class PaymentService
                 throw new InvalidArgumentException('Refund exceeds refundable amount.');
             }
 
+            // Final-audit fix: deterministic idempotency key (cumulative
+            // refund target). A duplicate admin submit for the same
+            // cumulative amount returns the original refund instead of
+            // refunding twice; the same key dedupes at Stripe.
+            $refundKey = $clientIdempotencyKey !== null && $clientIdempotencyKey !== ''
+                ? 'refund:'.$locked->uuid.':client:'.$clientIdempotencyKey
+                : 'refund:'.$locked->uuid.':'.($already + $amountPaisa);
+            if ($existingRefund = PaymentRefund::query()->where('idempotency_key', $refundKey)->first()) {
+                return $existingRefund;
+            }
             $refund = PaymentRefund::create([
                 'uuid' => (string) Str::uuid(),
                 'payment_id' => $locked->id,
@@ -395,7 +433,7 @@ class PaymentService
                 'method' => 'manual',
                 'reason' => $reason,
                 'requested_by' => $admin->id,
-                'idempotency_key' => 'refund:'.$locked->uuid.':'.($already + $amountPaisa).':'.Str::uuid(),
+                'idempotency_key' => $refundKey,
             ]);
 
             // Wallet reversal (throws InsufficientFunds if already spent).
@@ -405,7 +443,7 @@ class PaymentService
             $reference = $manualReference;
             $status = 'manual_recorded';
             if ($locked->provider === 'stripe') {
-                $providerResult = $this->providers->provider('stripe')->refund($locked, $amountPaisa, $reason);
+                $providerResult = $this->providers->provider('stripe')->refund($locked, $amountPaisa, $reason, $refundKey);
                 $method = 'provider';
                 $reference = $providerResult['reference'];
                 $status = 'completed';
@@ -486,8 +524,14 @@ class PaymentService
                             // Provider unreachable: expire locally, reconciliation can revive via lookup later.
                         }
                     }
-                    $payment->update(['status' => 'expired']);
-                    $expired++;
+                    // Final-audit fix: conditional update — a payment that
+                    // completed concurrently must not be overwritten to
+                    // expired (it was credited; refund/duplicate handling
+                    // keys off the completed status).
+                    $updated = Payment::query()->whereKey($payment->id)
+                        ->whereIn('status', ['pending', 'processing'])
+                        ->update(['status' => 'expired']);
+                    $expired += $updated;
                 }
             });
 

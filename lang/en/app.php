@@ -138,6 +138,7 @@ return [
         'cannot_delete_self' => 'You cannot delete your own account.',
         'cannot_deactivate_self' => 'You cannot suspend or deactivate your own account.',
         'last_super_admin' => 'The last super admin cannot be deleted, suspended or stripped of the super admin role.',
+        'user_has_financial_history' => 'This user has financial or order history and cannot be deleted. Deactivate the account instead.',
         'protected_super_admin' => 'Only a super admin can grant, edit or delete super admin access.',
         'roles_subtitle' => 'Roles group permissions. System roles cannot be deleted.',
         'create_role' => 'Create role',

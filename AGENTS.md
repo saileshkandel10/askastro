@@ -1,6 +1,7 @@
 # ASK ASTRO — Agent Notes
 
 Read `docs/MASTER_INSTRUCTIONS.md` and `docs/IMPLEMENTATION_PLAN.md` before any phase work.
+Final audit register/fixes/blockers: `docs/FINAL_AUDIT.md` (regression tests: `tests/Feature/FinalAuditTest.php`).
 Phase 12 status/mobile backend + UNVERIFIED Flutter scaffold rules/run commands: `docs/PHASE_12.md`
 (package: `docs/mobile/`, app: `mobile/` — no SDK in build VM, never claim analyze/test/store-ready).
 Phase 11 status/PWA-push-performance-security-production rules/run commands: `docs/PHASE_11.md`

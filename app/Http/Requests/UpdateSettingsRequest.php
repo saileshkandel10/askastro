@@ -79,7 +79,7 @@ class UpdateSettingsRequest extends FormRequest
                 'decimal' => ['sometimes', 'nullable', 'numeric'],
                 'json' => ['sometimes', 'nullable', 'array'],
                 'image' => ['sometimes', 'nullable', 'image', 'mimes:png,jpg,jpeg,webp,svg,ico', 'max:2048'],
-                'file' => ['sometimes', 'nullable', 'file', 'max:5120'],
+                'file' => ['sometimes', 'nullable', 'file', 'mimes:pdf,txt,jpg,jpeg,png,webp,ico', 'max:5120'], // final audit: no arbitrary public-disk uploads
                 'text' => ['sometimes', 'nullable', 'string', 'max:5000'],
                 default => ['sometimes', 'nullable', 'string', 'max:1000'],
             };
@@ -101,7 +101,7 @@ class UpdateSettingsRequest extends FormRequest
             'otp.max_attempts' => ['nullable', 'integer', 'min:1', 'max:20'],
             'pwa.theme_color' => ['nullable', 'regex:/^#[0-9a-fA-F]{3,8}$/'],
             'pwa.background_color' => ['nullable', 'regex:/^#[0-9a-fA-F]{3,8}$/'],
-            'registration.default_role' => [Rule::in(config('askastro.roles', []))],
+            'registration.default_role' => [Rule::in(['customer'])], // final audit: never privileged via settings
         ];
 
         foreach ($specific as $key => $extra) {

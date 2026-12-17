@@ -69,7 +69,8 @@ class FonepayProvider extends BaseProvider
         $expected = self::dv($values, (string) $this->cfg('secret_key'));
         $signatureValid = isset($data['DV']) && hash_equals($expected, strtoupper((string) $data['DV']));
         if (! $signatureValid || ($data['PRN'] ?? null) !== $payment->transaction_uuid) {
-            return $this->result('failed', null, $data['UID'] ?? null, false, $data);
+            // Invalid signature must never mutate payment state (final audit).
+            return $this->result('pending', null, $data['UID'] ?? null, false, ['error' => 'invalid signature']);
         }
         $success = ($data['PS'] ?? null) === 'true' && strtolower((string) ($data['RC'] ?? '')) === 'successful';
         $amount = isset($data['R_AMT']) && $data['R_AMT'] !== ''

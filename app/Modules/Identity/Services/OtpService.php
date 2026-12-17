@@ -7,6 +7,7 @@ use App\Modules\Identity\Contracts\OtpProvider;
 use App\Modules\Identity\Exceptions\OtpUnavailableException;
 use App\Modules\Identity\Models\OtpChallenge;
 use App\Modules\Settings\Services\SettingsService;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
@@ -129,29 +130,39 @@ class OtpService
     {
         $this->assertAvailable();
 
-        $challenge = OtpChallenge::query()
-            ->where('phone', $phone)->where('purpose', $purpose)
-            ->whereNull('verified_at')
-            ->latest('id')->first();
+        // Final-audit fix: lock the challenge row so concurrent guesses
+        // cannot exceed max_attempts (check-then-increment race) and a
+        // code cannot verify twice.
+        // Outcome is returned, not thrown, inside the transaction so the
+        // attempts increment commits before the validation error surfaces.
+        $outcome = DB::transaction(function () use ($phone, $code, $purpose) {
+            $challenge = OtpChallenge::query()
+                ->where('phone', $phone)->where('purpose', $purpose)
+                ->whereNull('verified_at')
+                ->latest('id')->lockForUpdate()->first();
 
-        if ($challenge === null || $challenge->isExpired()) {
-            throw ValidationException::withMessages(['code' => [__('auth.otp.expired')]]);
+            if ($challenge === null || $challenge->isExpired()) {
+                return ['error' => __('auth.otp.expired')];
+            }
+            if ($challenge->attemptsExhausted()) {
+                return ['error' => __('auth.otp.attempts_exceeded')];
+            }
+            if (! Hash::check($code, $challenge->code_hash)) {
+                $challenge->increment('attempts');
+
+                return ['error' => $challenge->fresh()->attemptsExhausted()
+                    ? __('auth.otp.attempts_exceeded')
+                    : __('auth.otp.invalid')];
+            }
+            $challenge->forceFill(['verified_at' => now()])->save();
+
+            return ['challenge' => $challenge];
+        });
+
+        if (isset($outcome['error'])) {
+            throw ValidationException::withMessages(['code' => [$outcome['error']]]);
         }
 
-        if ($challenge->attemptsExhausted()) {
-            throw ValidationException::withMessages(['code' => [__('auth.otp.attempts_exceeded')]]);
-        }
-
-        if (! Hash::check($code, $challenge->code_hash)) {
-            $challenge->increment('attempts');
-            $message = $challenge->fresh()->attemptsExhausted()
-                ? __('auth.otp.attempts_exceeded')
-                : __('auth.otp.invalid');
-            throw ValidationException::withMessages(['code' => [$message]]);
-        }
-
-        $challenge->forceFill(['verified_at' => now()])->save();
-
-        return $challenge;
+        return $outcome['challenge'];
     }
 }

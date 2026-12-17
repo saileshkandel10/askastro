@@ -69,10 +69,8 @@ class StripeProvider extends BaseProvider
 
     public function verifyReturn(Payment $payment, array $data): array
     {
-        if (! empty($data['cancelled'])) {
-            return $this->result('cancelled');
-        }
-
+        // Final-audit fix: ?cancelled=1 is unauthenticated; only the
+        // authoritative session lookup may decide the outcome.
         return $this->lookup($payment);
     }
 
@@ -123,7 +121,7 @@ class StripeProvider extends BaseProvider
         return false;
     }
 
-    public function refund(Payment $payment, int $amountPaisa, string $reason): array
+    public function refund(Payment $payment, int $amountPaisa, string $reason, ?string $idempotencyKey = null): array
     {
         $this->assertConfigured();
         $paymentIntent = $payment->metadata['stripe_payment_intent'] ?? null;
@@ -134,7 +132,13 @@ class StripeProvider extends BaseProvider
         if (! $paymentIntent) {
             throw new \RuntimeException('Stripe payment_intent unknown; cannot refund via API.');
         }
-        $response = $this->http()->post('https://api.stripe.com/v1/refunds', [
+        $http = $this->http();
+        if ($idempotencyKey !== null) {
+            // Provider-side dedupe: a retry after a lost response/commit
+            // must not refund twice at Stripe (final audit).
+            $http = $http->withHeaders(['Idempotency-Key' => $idempotencyKey]);
+        }
+        $response = $http->post('https://api.stripe.com/v1/refunds', [
             'payment_intent' => $paymentIntent,
             'amount' => $amountPaisa,
             'reason' => 'requested_by_customer',

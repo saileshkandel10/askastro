@@ -96,7 +96,9 @@ test('esewa redirect with invalid signature does not credit', function () {
         'signature' => 'forged',
     ];
     $result = $this->payments->handleReturn('esewa', ['data' => base64_encode(json_encode($payload))]);
-    expect($result->status)->toBe('failed')
+    // Final audit: invalid signature must not mutate state (was 'failed',
+    // which let anyone knowing the uuid kill a pending payment).
+    expect($result->status)->toBe('processing')
         ->and($this->wallets->customerWallet($user)->available_paisa)->toBe(0);
 });
 
@@ -143,7 +145,7 @@ test('fonepay DV vector, signed return credits, forged DV fails', function () {
         'UID' => 'UID-1', 'BC' => 'NICENPKA', 'INI' => '9841845631', 'P_AMT' => '300', 'R_AMT' => '300',
     ];
     $forged = array_merge($params, ['DV' => str_repeat('A', 128)]);
-    expect($this->payments->handleReturn('fonepay', $forged)->status)->toBe('failed')
+    expect($this->payments->handleReturn('fonepay', $forged)->status)->toBe('processing') // final audit: forged DV must not mutate state
         ->and($this->wallets->customerWallet($user)->available_paisa)->toBe(0);
 
     // Fresh payment for the valid return.

@@ -302,6 +302,15 @@ class AiChatService
         $latency = (int) round((microtime(true) - $started) * 1000);
 
         $answer = trim($completion->content);
+        if ($answer === '') {
+            // Final-audit fix: an empty provider completion is a failure —
+            // reverse the charge instead of billing for nothing.
+            if ($journalEntry) {
+                $this->ledger->reverse($journalEntry, 'AI empty completion refund');
+            }
+            $userMessage->update(['status' => 'failed', 'charged_paisa' => 0]);
+            throw new AiProviderException('provider_error', 'The AI provider returned an empty response.');
+        }
         if ($flags !== []) {
             $answer .= "\n\n".$this->safeguards->disclaimer($conversation->language);
         }

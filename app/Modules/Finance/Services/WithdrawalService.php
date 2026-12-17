@@ -32,6 +32,11 @@ class WithdrawalService
     public function request(User $user, int $amountPaisa, ?int $payoutMethodId, string $idempotencyKey, string $currency = 'NPR'): WithdrawalRequest
     {
         if ($existing = WithdrawalRequest::query()->where('idempotency_key', $idempotencyKey)->first()) {
+            // Final-audit fix: never return another user's withdrawal.
+            if ($existing->user_id !== $user->id) {
+                throw new InvalidArgumentException('Idempotency key already used.');
+            }
+
             return $existing;
         }
         $min = (int) $this->settings->get('finance.min_withdrawal_paisa', 50000);

@@ -54,6 +54,8 @@ class PasswordResetController extends Controller
                     'password' => Hash::make($password),
                     'remember_token' => Str::random(60),
                 ])->save();
+                // Final-audit fix: a reset must revoke existing API tokens.
+                $user->tokens()->delete();
                 event(new PasswordReset($user));
             },
         );

@@ -141,6 +141,17 @@ class AdminManagementService
             $this->fail('delete', __('app.admin.last_super_admin'));
         }
 
+        // Final-audit fix: users with financial/commerce history cannot be
+        // hard-deleted (restrict FKs previously surfaced as a 500, and
+        // cascade tables would erase history). Deactivate instead.
+        foreach (['wallets', 'payments', 'shop_orders', 'puja_bookings', 'course_enrollments', 'consultation_sessions'] as $table) {
+            $column = in_array($table, ['shop_orders', 'puja_bookings', 'consultation_sessions'], true) ? 'customer_id' : 'user_id';
+            if (\Illuminate\Support\Facades\Schema::hasTable($table)
+                && \Illuminate\Support\Facades\DB::table($table)->where($column, $user->id)->exists()) {
+                $this->fail('delete', __('app.admin.user_has_financial_history'));
+            }
+        }
+
         DB::transaction(function () use ($actor, $user, $request): void {
             // Audit first: subject id/name survive the hard delete.
             $this->audit->log('identity.user_deleted', subject: $user, changes: [
@@ -172,6 +183,8 @@ class AdminManagementService
     /** @param array<string, mixed> $data incl. permissions[] slugs */
     public function createRole(User $actor, array $data, ?Request $request = null): Role
     {
+        $this->guardPermissionSubset($actor, $data['permissions'] ?? []);
+
         return DB::transaction(function () use ($actor, $data, $request): Role {
             $role = Role::create([
                 'name' => $data['name'],
@@ -197,6 +210,9 @@ class AdminManagementService
         }
         if ($role->is_system && ($data['slug'] ?? $role->slug) !== $role->slug) {
             $this->fail('slug', __('app.admin.system_role_slug_immutable'));
+        }
+        if (array_key_exists('permissions', $data)) {
+            $this->guardPermissionSubset($actor, $data['permissions'] ?? []);
         }
 
         return DB::transaction(function () use ($actor, $role, $data, $request): Role {
@@ -240,6 +256,24 @@ class AdminManagementService
     }
 
     /** @param list<string> $slugs */
+    /**
+     * Final-audit fix: a non-super-admin may not grant permissions they do
+     * not themselves hold (previously roles.create/update allowed minting
+     * a role with e.g. finance.adjust + settings.update and self-assigning).
+     *
+     * @param  list<string>  $slugs
+     */
+    private function guardPermissionSubset(User $actor, array $slugs): void
+    {
+        if ($actor->isSuperAdmin()) {
+            return;
+        }
+        $excess = array_values(array_diff($slugs, $actor->permissionSlugs()));
+        if ($excess !== []) {
+            $this->fail('permissions', __('app.admin.protected_super_admin'));
+        }
+    }
+
     private function syncRolePermissions(Role $role, array $slugs): void
     {
         $ids = Permission::query()->whereIn('slug', $slugs)->pluck('id')->all();

@@ -433,6 +433,11 @@ class ShopOrderService
         }
         DB::transaction(function () use ($subOrder, $actor, $reason) {
             $locked = ShopSubOrder::query()->whereKey($subOrder->id)->lockForUpdate()->firstOrFail();
+            // Final-audit fix: re-check state under the lock (a concurrent
+            // shipment must not be cancelled/refunded after fulfillment).
+            if (! in_array($locked->status, ['pending', 'confirmed', 'processing'], true)) {
+                throw new ShopException('shop_order_not_cancellable', __('app.shop.errors.order_not_cancellable'));
+            }
             $order = ShopOrder::query()->whereKey($locked->order_id)->lockForUpdate()->firstOrFail();
             $wasPaid = in_array($order->payment_status, ['paid', 'cod_collected'], true);
 
@@ -469,8 +474,13 @@ class ShopOrderService
             throw new ShopException('shop_invalid_transition', __('app.shop.errors.invalid_transition'));
         }
 
-        DB::transaction(function () use ($subOrder, $actor, $action, $data) {
+        DB::transaction(function () use ($subOrder, $actor, $action, $data, $allowed) {
             $locked = ShopSubOrder::query()->whereKey($subOrder->id)->lockForUpdate()->firstOrFail();
+            // Final-audit fix: re-check transition under the lock so a
+            // duplicate/concurrent ship cannot fulfill stock twice.
+            if (! in_array($locked->status, $allowed[$action], true)) {
+                throw new ShopException('shop_invalid_transition', __('app.shop.errors.invalid_transition'));
+            }
             $order = ShopOrder::query()->whereKey($locked->order_id)->lockForUpdate()->firstOrFail();
             $from = $locked->status;
 
@@ -1051,13 +1061,16 @@ class ShopOrderService
         if (! $variant) {
             return;
         }
-        $quantity = $reservation?->quantity ?? $item->quantity;
+        if (! $reservation) {
+            return; // already fulfilled/released — never decrement twice
+        }
+        $quantity = $reservation->quantity;
         $variant->update([
             'stock_quantity' => max(0, $variant->stock_quantity - $quantity),
             'reserved_quantity' => max(0, $variant->reserved_quantity - $quantity),
         ]);
         $this->logInventory($variant->fresh(), 'fulfillment', -$quantity, -$quantity, $actor, $order->reference);
-        $reservation?->update(['status' => 'fulfilled']);
+        $reservation->update(['status' => 'fulfilled']);
     }
 
     private function logInventory(ShopProductVariant $variant, string $type, int $stockDelta, int $reservedDelta, ?User $actor, ?string $reference): void

@@ -221,6 +221,12 @@ class PujaPaymentService
      */
     public function refundCaptured(PujaBooking $booking, int $refundPaisa, ?User $actor, string $idempotencyKey): array
     {
+        // Final-audit fix: replaying the same key must not double-count
+        // refund metadata (the journal itself was already idempotent).
+        if (JournalEntry::query()->where('idempotency_key', $idempotencyKey)->exists()) {
+            return ['refunded_paisa' => $refundPaisa,
+                'journal' => JournalEntry::query()->where('idempotency_key', $idempotencyKey)->first()];
+        }
         $meta = $booking->metadata ?? [];
         $captured = (int) ($meta['captured_paisa'] ?? 0);
         $already = (int) ($meta['post_capture_refunded_paisa'] ?? 0);

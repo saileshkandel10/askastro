@@ -137,7 +137,13 @@ class WalletService
 
         return DB::transaction(function () use ($wallet, $coins, $value, $idempotencyKey) {
             $locked = Wallet::query()->whereKey($wallet->id)->lockForUpdate()->first();
-            if (CoinTransaction::query()->where('idempotency_key', $idempotencyKey)->exists()) {
+            // Final-audit fix: idempotency keys are client-supplied and
+            // globally unique — another wallet's key must not replay here.
+            if ($existingTxn = CoinTransaction::query()->where('idempotency_key', $idempotencyKey)->first()) {
+                if ($existingTxn->wallet_id !== $locked->id) {
+                    throw new InvalidArgumentException('Idempotency key already used.');
+                }
+
                 return JournalEntry::query()->where('idempotency_key', $idempotencyKey)->firstOrFail();
             }
             if ($locked->coin_balance < $coins) {
@@ -195,6 +201,11 @@ class WalletService
         $wallet = $this->customerWallet($user);
 
         return DB::transaction(function () use ($wallet, $amountPaisa, $idempotencyKey, $service, $referenceType, $referenceId, $revenueAccount) {
+            // Final-audit fix: replaying a completed debit must return the
+            // original entry, not fail on the now-lower balance.
+            if ($existing = JournalEntry::query()->where('idempotency_key', $idempotencyKey)->first()) {
+                return $existing;
+            }
             $locked = Wallet::query()->whereKey($wallet->id)->lockForUpdate()->first();
             $promoFirst = (bool) $this->settings->get('finance.promo_first', true);
             $promoPart = $promoFirst ? min($locked->promo_paisa, $amountPaisa) : 0;
@@ -657,15 +668,49 @@ class WalletService
         $this->assertPositive($amountPaisa);
         $wallet = $payment->wallet ?? $this->customerWallet($payment->user, $payment->currency);
 
-        // Coin package refunds debit coin liability instead of wallet balance.
+        // Coin package refunds debit coin liability instead of wallet
+        // balance — and must claw the coins back. Final-audit fix:
+        // previously the customer kept (and could redeem) the coins AND
+        // received the refund. Proportional clawback; blocks when the
+        // coins were already redeemed/spent, mirroring the wallet policy.
         if ($payment->purpose === 'coin_package') {
-            return $this->ledger->post([
-                ['account' => '2040', 'debit' => $amountPaisa, 'memo' => 'Coin package refund'],
-                ['account' => '1000', 'credit' => $amountPaisa, 'memo' => 'Refund to provider/manual'],
-            ], $idempotencyKey, $payment->currency, [
-                'type' => 'refund', 'description' => 'Coin package refund',
-                'reference_type' => Payment::class, 'reference_id' => $payment->id,
-            ]);
+            return DB::transaction(function () use ($payment, $amountPaisa, $idempotencyKey, $wallet) {
+                if ($existing = JournalEntry::query()->where('idempotency_key', $idempotencyKey)->first()) {
+                    return $existing;
+                }
+                $purchase = CoinTransaction::query()
+                    ->where('idempotency_key', 'coin-purchase:'.$payment->uuid)->first();
+                $coinsToClaw = 0;
+                if ($purchase && $payment->amount_paisa > 0) {
+                    $coinsToClaw = (int) ceil($purchase->coins * $amountPaisa / $payment->amount_paisa);
+                }
+                $locked = Wallet::query()->whereKey($wallet->id)->lockForUpdate()->firstOrFail();
+                if ($coinsToClaw > 0 && $locked->coin_balance < $coinsToClaw) {
+                    throw new InsufficientFundsException('coin');
+                }
+                $entry = $this->ledger->post([
+                    ['account' => '2040', 'debit' => $amountPaisa, 'memo' => 'Coin package refund'],
+                    ['account' => '1000', 'credit' => $amountPaisa, 'memo' => 'Refund to provider/manual'],
+                ], $idempotencyKey, $payment->currency, [
+                    'type' => 'refund', 'description' => 'Coin package refund',
+                    'reference_type' => Payment::class, 'reference_id' => $payment->id,
+                    'metadata' => ['coins_clawed_back' => $coinsToClaw],
+                ]);
+                if ($coinsToClaw > 0) {
+                    $locked->refresh();
+                    $locked->coin_balance -= $coinsToClaw;
+                    $locked->save();
+                    CoinTransaction::create([
+                        'wallet_id' => $locked->id, 'coin_package_id' => $payment->coin_package_id,
+                        'payment_id' => $payment->id, 'journal_entry_id' => $entry->id,
+                        'type' => 'refund', 'coins' => -$coinsToClaw,
+                        'balance_after' => $locked->coin_balance, 'value_paisa' => $amountPaisa,
+                        'idempotency_key' => $idempotencyKey.':coins',
+                    ]);
+                }
+
+                return $entry;
+            });
         }
 
         return $this->ledger->post([

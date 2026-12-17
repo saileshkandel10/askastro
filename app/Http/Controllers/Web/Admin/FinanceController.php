@@ -104,11 +104,12 @@ class FinanceController extends Controller
             'amount_paisa' => ['required', 'integer', 'min:1'],
             'reason' => ['required', 'string', 'max:500'],
             'manual_reference' => ['nullable', 'string', 'max:128'],
+            'idempotency_key' => ['nullable', 'string', 'max:128'],
         ]);
         try {
             $this->payments->refund(
                 Payment::where('uuid', $uuid)->firstOrFail(),
-                $data['amount_paisa'], $data['reason'], $request->user(), $data['manual_reference'] ?? null,
+                $data['amount_paisa'], $data['reason'], $request->user(), $data['manual_reference'] ?? null, $data['idempotency_key'] ?? null,
             );
         } catch (\Throwable $e) {
             return back()->withErrors(['amount_paisa' => $e->getMessage()]);

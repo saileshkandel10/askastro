@@ -68,11 +68,14 @@ class EsewaProvider extends BaseProvider
     {
         $this->assertConfigured();
         if (! empty($data['failed'])) {
-            return $this->result('failed', null, null, false, $data);
+            // Final-audit fix: the failure redirect is unauthenticated;
+            // anyone knowing the payment uuid could mark it failed.
+            // Leave pending — status lookup/expiry decides.
+            return $this->result('pending', null, null, false, ['note' => 'unauthenticated failure redirect ignored']);
         }
         $decoded = json_decode(base64_decode((string) ($data['data'] ?? ''), true) ?: '', true);
         if (! is_array($decoded)) {
-            return $this->result('failed', null, null, false, ['error' => 'undecodable return payload']);
+            return $this->result('pending', null, null, false, ['error' => 'undecodable return payload']);
         }
         $names = array_filter(array_map('trim', explode(',', (string) ($decoded['signed_field_names'] ?? ''))));
         $expected = self::sign($decoded, $names, (string) $this->cfg('secret_key'));
@@ -80,7 +83,8 @@ class EsewaProvider extends BaseProvider
         if (! $signatureValid
             || ($decoded['transaction_uuid'] ?? null) !== $payment->uuid
             || ($decoded['product_code'] ?? null) !== (string) $this->cfg('product_code')) {
-            return $this->result('failed', null, $decoded['transaction_code'] ?? null, false, $decoded);
+            // Invalid signature must never mutate payment state.
+            return $this->result('pending', null, $decoded['transaction_code'] ?? null, false, ['error' => 'invalid signature']);
         }
 
         // Signature ok — authoritative status API still decides completion.

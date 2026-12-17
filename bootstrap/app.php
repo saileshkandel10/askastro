@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureAccountActive;
 use App\Http\Middleware\EnsureEmailVerifiedWhenRequired;
 use App\Http\Middleware\EnsurePermission;
 use App\Http\Middleware\EnsureRole;
@@ -45,6 +46,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->append([SecurityHeaders::class]);
 
         $middleware->web(append: [
+            EnsureAccountActive::class,
             SetLocale::class,
             HandleInertiaRequests::class,
             MaintenanceMode::class,
@@ -53,6 +55,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         $middleware->api(append: [
+            EnsureAccountActive::class,
             SetLocale::class,
             MaintenanceMode::class,
             TouchDevice::class,

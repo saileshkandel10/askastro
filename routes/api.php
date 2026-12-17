@@ -435,7 +435,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
                 });
             });
 
-            Route::get('/admin/reports/phase6', [Phase6ReportsController::class, 'index'])->name('admin.reports.phase6');
+            Route::get('/admin/reports/phase6', [Phase6ReportsController::class, 'index'])->middleware(['permission:dashboard.admin.view', 'mfa.enrolled'])->name('admin.reports.phase6'); // final audit: match web gate (controller also checks module permission)
 
             // Permission-based admin area (staff with dashboard.admin.view
             // may enter; each route keeps its granular permission).

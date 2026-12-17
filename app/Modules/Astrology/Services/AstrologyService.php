@@ -99,6 +99,9 @@ class AstrologyService
         $price = $this->settings->kundliPricePaisa();
         $uuid = (string) Str::uuid();
 
+        // Final-audit fix: debit + report creation are atomic (a create
+        // failure previously left the customer charged with no report).
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($user, $profile, $price, $uuid, $data, $ayanamsa, $chartStyle, $input) {
         if ($price > 0) {
             $this->wallets->debitForService(
                 $user, $price, "astrology:kundli:{$uuid}", 'Kundli report',
@@ -120,6 +123,7 @@ class AstrologyService
             'price_paisa' => $price,
             'currency' => 'NPR',
         ]);
+        });
     }
 
     public function generateMatchmakingReport(User $user, BirthProfile $a, BirthProfile $b): AstrologyReport
@@ -137,6 +141,7 @@ class AstrologyService
         $price = $this->settings->matchmakingPricePaisa();
         $uuid = (string) Str::uuid();
 
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($user, $a, $b, $price, $uuid, $data, $ayanamsa, $hash, $inputA, $inputB) {
         if ($price > 0) {
             $this->wallets->debitForService(
                 $user, $price, "astrology:matchmaking:{$uuid}", 'Matchmaking report',
@@ -159,6 +164,7 @@ class AstrologyService
             'price_paisa' => $price,
             'currency' => 'NPR',
         ]);
+        });
     }
 
     public function panchang(string $date, float $lat, float $lng, string $tz, ?string $place = null, ?User $user = null): array
